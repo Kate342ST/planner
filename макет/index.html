@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Планер — макет</title>
+<style>
+:root{
+  --bg:#f2f2f7; --card:#fff; --text:#1c1c1e; --muted:#8e8e93;
+  --line:#ececf0; --accent:#0a84ff; --high:#ff3b30; --mid:#ff9f0a;
+}
+*{box-sizing:border-box; -webkit-font-smoothing:antialiased;}
+html,body{margin:0; width:390px; height:844px; background:var(--bg); overflow:hidden;
+  font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;}
+
+.phone{width:390px; height:844px; display:none; flex-direction:column; background:var(--bg);}
+
+/* ═══════════ ЭКРАН ДНЯ ═══════════ */
+.top-strip{padding:22px 10px 8px;}
+.strip-head{display:flex; align-items:center; justify-content:space-between; padding:0 6px 8px;}
+.strip-head .m{font-size:15px; font-weight:650;}
+.arrow{
+  width:28px; height:28px; flex:none; border:0; border-radius:50%;
+  background:#e7e7ec; color:#3a3a3c; font-size:16px; line-height:1; cursor:pointer;
+  display:grid; place-items:center; padding-bottom:2px;
+}
+.strip{display:flex; gap:3px;}
+.d{flex:1; text-align:center; padding:7px 0 8px; border-radius:12px;}
+.d span{display:block; font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em;}
+.d b{display:block; font-size:15px; font-weight:500; margin-top:3px;}
+.d.sel{background:var(--accent); color:#fff;}
+.d.sel span{color:rgba(255,255,255,.82);}
+
+.scroll{flex:1; overflow-y:auto; padding:0 16px 12px;}
+.group{margin-top:11px;}
+.group:first-child{margin-top:4px;}
+.group-head{display:flex; align-items:center; gap:6px; padding:0 4px 6px;}
+.group-head .name{font-size:12px; font-weight:650; letter-spacing:.06em; text-transform:uppercase; color:var(--muted);}
+.group-head .count{font-size:12px; color:#b0b0b6;}
+.group-head .plus{
+  margin-left:auto; width:26px; height:26px; border:0; border-radius:50%;
+  background:#e7e7ec; color:#3a3a3c; font-size:17px; line-height:1; cursor:pointer;
+  display:grid; place-items:center; padding-bottom:2px;
+}
+
+.task{
+  position:relative; display:flex; align-items:center; gap:10px;
+  background:var(--card); border-radius:10px; padding:8px 12px 8px 18px; margin-bottom:4px;
+}
+.task::before{content:""; position:absolute; left:6px; top:8px; bottom:8px; width:3px; border-radius:2px; background:transparent;}
+.task.p-high::before{background:var(--high);}
+.task.p-mid::before{background:var(--mid);}
+.cb{width:18px; height:18px; border-radius:50%; flex:none; padding:0; cursor:pointer;
+  border:1.6px solid #c7c7cc; background:none; display:grid; place-items:center;}
+.cb.on{background:var(--accent); border-color:var(--accent);}
+.cb.on::after{content:""; width:8px; height:4.5px; border-left:2px solid #fff; border-bottom:2px solid #fff;
+  transform:rotate(-45deg) translate(1px,-1px);}
+.t{flex:1; min-width:0;}
+.t .title{font-size:14.5px; font-weight:450; line-height:1.25;}
+.tm{font-size:12.5px; color:var(--muted); flex:none; font-variant-numeric:tabular-nums;}
+.grip{color:#c9c9cf; font-size:15px; line-height:1; flex:none; letter-spacing:1px; padding:0 2px;}
+.task.done .title{color:#a9a9b0; text-decoration:line-through; text-decoration-color:#c9c9cf;}
+.task.done{opacity:.75;}
+.task.done .cb{border-color:#d5d5da;}
+
+.overdue{background:#fdf1f0; border-radius:12px; padding:6px 6px 1px; margin-top:16px;}
+.overdue .group-head{padding:2px 4px 6px;}
+.overdue .group-head .name{color:#e0342a;}
+.overdue .group-head .count{color:#e58a84;}
+.overdue .task{background:#fff;}
+.overdue .late{font-size:12px; color:#e0342a; flex:none; padding-left:4px;}
+.flag{flex:none; display:inline-flex; align-items:center; color:var(--mid); padding-right:2px;}
+.flag svg{width:13px; height:13px;}
+.flag svg .pole{fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round;}
+.flag svg .body{fill:currentColor; stroke:none;}
+.flag.late{color:var(--high);}
+.jump{border:0; background:none; color:var(--accent); font:inherit; font-size:16px; cursor:pointer; flex:none; padding:2px 2px 2px 6px;}
+
+.tabs{display:flex; border-top:1px solid var(--line); background:#f9f9fb; padding:6px 0 20px;}
+.tab{flex:1; border:0; background:none; color:#9a9aa0;
+  display:flex; flex-direction:column; align-items:center; gap:3px;
+  font-size:10px; padding:4px 0; cursor:pointer;}
+.tab svg{width:23px; height:23px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round;}
+.tab.on{color:var(--accent);}
+
+/* ═══════════ ОБЩИЕ ═══════════ */
+.g-head{padding:26px 16px 6px; text-align:center;}
+.g-head b{font-size:17px; font-weight:650;}
+.g-head span{display:block; font-size:12px; color:var(--muted); margin-top:1px;}
+.jump-w{border:0; background:none; color:var(--accent); font:inherit; font-size:12px; cursor:pointer; flex:none; padding:2px 0;}
+
+/* ═══════════ КАРТОЧКА ═══════════ */
+.card-screen{background:var(--bg);}
+.card-top{display:flex; justify-content:space-between; align-items:center; padding:22px 18px 10px;}
+.card-top button{border:0; background:none; font:inherit; font-size:16px; color:var(--accent); cursor:pointer; padding:4px;}
+.card-top .done-btn{font-weight:600;}
+.card-body{padding:0 16px 20px; overflow-y:auto;}
+.title-input{
+  width:100%; border:0; background:var(--card); border-radius:12px;
+  padding:13px 14px; font:inherit; font-size:18px; font-weight:600; color:var(--text);
+  outline:none;
+}
+.dl-row{display:flex; align-items:center; gap:8px; background:var(--card);
+  border-radius:12px; padding:12px 14px; margin-top:8px;}
+.dl-flag{width:16px; height:16px; flex:none; color:var(--mid);}
+.dl-flag .pole{fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round;}
+.dl-flag .body{fill:currentColor;}
+.dl-lbl{font-size:15px; color:var(--muted);}
+.dl-val{font-size:15px; font-weight:600; margin-left:auto;}
+.dl-chev{color:#c2c2c8; font-size:16px; margin-left:2px;}
+.sw{width:46px; height:28px; border-radius:999px; border:0; background:#e7e7ec;
+  position:relative; cursor:pointer; flex:none;}
+.sw::after{content:""; position:absolute; top:3px; left:3px; width:22px; height:22px;
+  border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.22);}
+.sw.on{background:#34c759;}
+.sw.on::after{transform:translateX(18px);}
+.sec{font-size:11.5px; font-weight:650; letter-spacing:.06em; text-transform:uppercase;
+  color:var(--muted); margin:18px 4px 7px;}
+.seg{display:flex; background:#e7e7ec; border-radius:10px; padding:3px; gap:3px;}
+.seg button{
+  flex:1; border:0; background:none; color:var(--text); padding:8px 6px;
+  border-radius:8px; font:inherit; font-size:14px; cursor:pointer;
+}
+.seg button.on{background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.12); font-weight:600;}
+
+.chips{display:flex; gap:6px; overflow:hidden;}
+.chip{
+  border:1px solid #e2e2e8; background:var(--card); color:var(--text);
+  padding:7px 12px; border-radius:999px; font:inherit; font-size:13.5px; cursor:pointer; white-space:nowrap;
+}
+.chip.on{background:var(--accent); border-color:var(--accent); color:#fff;}
+
+.imp{display:flex; gap:6px;}
+.imp button{
+  flex:1; border:1px solid #e2e2e8; background:var(--card); color:var(--text);
+  padding:9px 4px; border-radius:10px; font:inherit; font-size:13px; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; gap:6px;
+}
+.imp button i{width:8px; height:8px; border-radius:50%; display:block;}
+.imp button.on{border-color:currentColor; box-shadow:inset 0 0 0 1px currentColor;}
+.imp .n{color:var(--muted);} .imp .n i{background:#c7c7cc;}
+.imp .m{color:#c47a00;} .imp .m i{background:var(--mid);}
+.imp .h{color:#d62b20;} .imp .h i{background:var(--high);}
+
+.box{background:var(--card); border-radius:12px; padding:2px 14px;}
+.row{display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:46px;
+  border-bottom:1px solid var(--line);}
+.row:last-child{border-bottom:0;}
+.row .lbl{font-size:15px;}
+.row .val{font-size:15px; color:var(--muted);}
+.row .val.acc{color:var(--accent);}
+textarea{
+  width:100%; border:0; background:var(--card); border-radius:12px; padding:12px 14px;
+  font:inherit; font-size:15px; line-height:1.45; min-height:92px; resize:none; outline:none;
+  color:var(--text);
+}
+.link-field{
+  width:100%; border:0; background:var(--card); border-radius:12px; padding:12px 14px;
+  font:inherit; font-size:15px; outline:none; color:var(--text);
+}
+.del{margin:22px 0 6px; text-align:center;}
+.del button{border:0; background:none; color:#ff3b30; font:inherit; font-size:15px; cursor:pointer;}
+
+
+/* ═══════════ КАЛЕНДАРЬ ═══════════ */
+.calendar-screen .tabs{margin-top:auto;}
+.cal-head{display:flex; align-items:center; justify-content:space-between; padding:24px 16px 10px;}
+.cal-head .m{font-size:17px; font-weight:650;}
+.chips-row{display:flex; gap:6px; padding:0 16px 10px;}
+.chips-row .chip{flex:none;}
+.weekdays{display:grid; grid-template-columns:repeat(7,1fr); padding:0 12px; gap:2px;}
+.weekdays span{text-align:center; font-size:10px; color:var(--muted); text-transform:lowercase; padding:2px 0 4px;}
+.grid{display:grid; grid-template-columns:repeat(7,1fr); padding:0 12px; gap:2px;}
+.cell{position:relative; height:46px; border:0; background:none; color:var(--text);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+  font:inherit; font-size:14px; cursor:pointer; border-radius:10px;}
+.cell.blank{pointer-events:none;}
+.cell.sel{background:var(--accent); color:#fff;}
+.cell.today .num{color:var(--accent); font-weight:650;}
+.cell.sel.today .num{color:#fff;}
+.gdots{display:flex; gap:2px; height:4px;}
+.gdots i{width:4px; height:4px; border-radius:50%; display:block;}
+.gdots i.home{background:var(--home, #34c759);}
+.gdots i.work{background:var(--work, #0a84ff);}
+.cell.sel .gdots i{background:#fff;}
+.cell .cflag{position:absolute; top:2px; right:4px; width:12px; height:12px; color:var(--high);}
+.cell.sel .cflag{color:#fff;}
+.cell .cflag svg{width:12px; height:12px;}
+.cell .cflag .pole{fill:none; stroke:currentColor; stroke-width:3; stroke-linecap:round;}
+.cell .cflag .body{fill:currentColor;}
+.day-head{font-size:11px; font-weight:650; letter-spacing:.06em; text-transform:uppercase;
+  color:var(--muted); padding:14px 20px 8px;}
+.ev{display:flex; align-items:center; gap:10px; background:var(--card); border-radius:10px;
+  margin:0 16px 4px; padding:9px 12px 9px 16px; position:relative;}
+.ev::before{content:""; position:absolute; left:6px; top:7px; bottom:7px; width:3px; border-radius:2px;}
+.ev.home::before{background:#34c759;}
+.ev.work::before{background:#0a84ff;}
+.ev .tm{font-size:12.5px; color:var(--muted); width:38px; flex:none; font-variant-numeric:tabular-nums;}
+.ev .nm{font-size:14.5px; flex:1; min-width:0;}
+.ev.done .nm{color:#a9a9b0; text-decoration:line-through; text-decoration-color:#c9c9cf;}
+
+
+/* календарь с плашками */
+.cal2{flex-direction:column;}
+.cal2-head{display:flex; align-items:center; justify-content:space-between; padding:22px 16px 8px;}
+.cal2-head .m{font-size:17px; font-weight:650; flex:1; text-align:center;}
+.add-ev{width:30px; height:30px; border:0; border-radius:50%; background:var(--accent);
+  color:#fff; font-size:19px; line-height:1; cursor:pointer; flex:none; margin-left:6px;
+  display:grid; place-items:center; padding-bottom:1px;}
+.cal2 .chips-row{padding:0 16px 8px;}
+.wd{display:grid; grid-template-columns:repeat(7,1fr); border-top:1px solid var(--line); border-bottom:1px solid var(--line); background:#fbfbfd;}
+.wd span{text-align:center; font-size:10px; color:var(--muted); padding:5px 0; text-transform:lowercase;}
+.mgrid{flex:1; display:grid; grid-template-columns:repeat(7,1fr); grid-auto-rows:1fr; background:var(--line); gap:1px; overflow:hidden;}
+.dc{background:var(--bg); padding:3px 2px 3px; display:flex; flex-direction:column; gap:2px; overflow:hidden; position:relative;}
+.dc .dn{font-size:12px; padding:0 3px 1px;}
+.dc.today .dn{color:#ff3b30; font-weight:650;}
+.dc.sel{background:#eaf2ff;}
+.dc.out .dn{color:#c9c9cf;}
+.cev{color:#fff; border-radius:4px; padding:2px 3px; overflow:hidden; line-height:1.15;}
+.tdots{display:flex; gap:3px; padding:0 3px 1px; flex-wrap:wrap; align-items:center;}
+.tdots i{width:5.5px; height:5.5px; border-radius:50%; display:block;}
+.tdots i.work{background:#0a84ff;}
+.tdots i.home{background:#2fb457;}
+.tdots .cnt{font-size:8.5px; color:var(--muted);}
+.cev .t{font-size:10px; font-weight:700; opacity:.95; white-space:nowrap;}
+.cev .n{font-size:10px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.cev.work{background:#0a84ff;}
+.cev.home{background:#2fb457;}
+.more{font-size:9px; color:var(--muted); padding-left:3px;}
+.dc .cflag{position:absolute; top:3px; right:4px; width:11px; height:11px; color:var(--high);}
+.dc .cflag svg{width:11px; height:11px;}
+.dc .cflag .pole{fill:none; stroke:currentColor; stroke-width:3; stroke-linecap:round;}
+.dc .cflag .body{fill:currentColor;}
+
+/* ═══════════ ЗАМЕТКИ ═══════════ */
+.notes-screen .tabs{margin-top:auto;}
+.notes-head{display:flex; align-items:center; justify-content:space-between; padding:22px 16px 10px;}
+.notes-head .m{font-size:20px; font-weight:700;}
+.compose{width:30px; height:30px; border:0; border-radius:50%; background:var(--accent); color:#fff;
+  font-size:19px; line-height:1; cursor:pointer; display:grid; place-items:center; padding-bottom:1px;}
+.search{margin:0 16px 10px; display:flex; align-items:center; gap:7px; background:#e3e3e8; border-radius:10px; padding:8px 10px;}
+.search svg{width:15px; height:15px; fill:none; stroke:#8e8e93; stroke-width:2; stroke-linecap:round;}
+.search input{border:0; background:none; outline:none; font:inherit; font-size:15px; flex:1; color:var(--text);}
+.notes-scroll{flex:1; overflow-y:auto; padding:0 16px 12px;}
+.note-item{background:var(--card); border-radius:12px; padding:12px 14px; margin-bottom:8px; cursor:pointer;}
+.note-item .nt{font-size:15px; font-weight:600;}
+.note-item .np{font-size:13px; color:var(--muted); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.note-item .nd{font-size:11px; color:#b0b0b6; margin-top:6px;}
+
+/* ═══════════ РЕДАКТОР ЗАМЕТКИ ═══════════ */
+.note-screen .card-top{padding-bottom:4px;}
+.toolbar{display:flex; align-items:center; gap:2px; padding:2px 16px 6px;}
+.toolbar button{border:0; background:none; color:#8e8e93; width:34px; height:34px; border-radius:8px;
+  font:inherit; cursor:pointer; display:grid; place-items:center; font-size:16px;}
+.toolbar button.on{background:#e7e7ec; color:var(--accent);}
+.toolbar .t-bold{font-weight:700; font-size:17px;}
+.toolbar .t-check{font-size:15px;}
+.note-editor{flex:1; overflow-y:auto; margin:0 16px; padding-bottom:20px;}
+.note-title{border:0; background:none; outline:none; font:inherit; font-size:20px; font-weight:700; width:100%;
+  padding:2px 0 8px; color:var(--text);}
+.nb-date{font-size:11px; color:#b0b0b6; padding:0 2px 10px;}
+.nb-line{position:relative; font-size:15px; line-height:1.55; padding:4px 0 4px 28px; color:var(--text);}
+.nb-line::before{content:""; position:absolute; left:2px; top:9px; width:15px; height:15px; border:1.5px solid #c7c7cc;
+  border-radius:4px; background:#fff;}
+.nb-line.chk.on::before{background:var(--accent); border-color:var(--accent);}
+.nb-line.chk.on::after{content:""; position:absolute; left:5px; top:11px; width:8px; height:4.5px;
+  border-left:2px solid #fff; border-bottom:2px solid #fff; transform:rotate(-45deg);}
+.nb-line.bullet::before{width:6px; height:6px; border-radius:50%; background:var(--text); border:0; top:13px; left:6px;}
+.nb-line.plain::before{display:none;}
+.nb-line.plain{padding-left:2px;}
+
+/* ═══════════ КАРТОЧКА СОБЫТИЯ ═══════════ */
+.event-screen .card-top{padding-bottom:4px;}
+.swatches{display:flex; gap:10px; padding:2px 2px 0; flex-wrap:wrap;}
+.swatch{width:30px; height:30px; border-radius:50%; border:0; cursor:pointer; position:relative; flex:none;}
+.swatch.on::after{content:""; position:absolute; inset:-5px; border-radius:50%; border:2px solid rgba(0,0,0,.28);}
+
+/* цвета событий (свой цвет у каждого) */
+.c-red{background:#ff3b30;} .c-orange{background:#ff9500;} .c-yellow{background:#ffcc00;}
+.c-green{background:#34c759;} .c-blue{background:#0a84ff;} .c-purple{background:#af52de;} .c-pink{background:#ff2d55;}
+
+/* плашки событий в календаре */
+.cev.c-red{background:#ff3b30;} .cev.c-orange{background:#ff9500;} .cev.c-yellow{background:#ffcc00; color:#3a3a3c;}
+.cev.c-green{background:#34c759;} .cev.c-blue{background:#0a84ff;} .cev.c-purple{background:#af52de;} .cev.c-pink{background:#ff2d55;}
+
+/* события на экране дня из календаря — полоска по цвету */
+.ev.c-red::before{background:#ff3b30;} .ev.c-orange::before{background:#ff9500;}
+.ev.c-yellow::before{background:#ffcc00;} .ev.c-green::before{background:#34c759;}
+.ev.c-blue::before{background:#0a84ff;} .ev.c-purple::before{background:#af52de;} .ev.c-pink::before{background:#ff2d55;}
+
+/* ═══════════ ДЕНЬ ИЗ КАЛЕНДАРЯ ═══════════ */
+.daydetail-screen .card-top{padding-bottom:4px;}
+.dd-title{font-size:17px; font-weight:650; color:var(--text);}
+.dd-scroll{flex:1; overflow-y:auto; padding:0 16px 12px;}
+.dd-sec{font-size:11.5px; font-weight:650; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:12px 4px 7px;}
+
+/* чтобы карточка скроллилась */
+.card-body{flex:1; min-height:0;}
+
+/* переключение экранов */
+body.view-day .day-screen{display:flex;}
+body.view-general .general-screen{display:flex;}
+body.view-card .card-screen{display:flex;}
+body.view-calendar .calendar-screen{display:flex;}
+body.view-notes .notes-screen{display:flex;}
+body.view-note .note-screen{display:flex;}
+body.view-event .event-screen{display:flex;}
+body.view-daydetail .daydetail-screen{display:flex;}
+</style>
+</head>
+<body class="view-day">
+
+<!-- ══════════ ЭКРАН ДНЯ ══════════ -->
+<div class="phone day-screen">
+  <header class="top-strip">
+    <div class="strip-head">
+      <button class="arrow">‹</button>
+      <span class="m">Ноябрь</span>
+      <button class="arrow">›</button>
+    </div>
+    <div class="strip">
+      <div class="d"><span>пн</span><b>23</b></div>
+      <div class="d"><span>вт</span><b>24</b></div>
+      <div class="d"><span>ср</span><b>25</b></div>
+      <div class="d"><span>чт</span><b>26</b></div>
+      <div class="d"><span>пт</span><b>27</b></div>
+      <div class="d sel"><span>сб</span><b>28</b></div>
+      <div class="d"><span>вс</span><b>29</b></div>
+    </div>
+  </header>
+
+  <div class="scroll">
+    <section class="group">
+      <div class="group-head"><span class="name">Работа</span><span class="count">5</span>
+        <button class="plus">+</button></div>
+      <div class="task p-high"><button class="cb"></button>
+        <div class="t"><div class="title">Сдать отчёт по кварталу</div></div>
+        <span class="flag"><svg viewBox="0 0 24 24"><path class="pole" d="M7 3v18"/><path class="body" d="M7 4h10.5l-2.8 4.4 2.8 4.4H7z"/></svg></span><span class="tm">11:00</span><span class="grip">≡</span></div>
+      <div class="task p-mid"><button class="cb"></button>
+        <div class="t"><div class="title">Созвон с подрядчиком</div></div>
+        <span class="flag"><svg viewBox="0 0 24 24"><path class="pole" d="M7 3v18"/><path class="body" d="M7 4h10.5l-2.8 4.4 2.8 4.4H7z"/></svg></span><span class="tm">14:30</span><span class="grip">≡</span></div>
+      <div class="task"><button class="cb"></button>
+        <div class="t"><div class="title">Проверить пул задач</div></div>
+        <span class="tm"></span><span class="grip">≡</span></div>
+      <div class="task"><button class="cb"></button>
+        <div class="t"><div class="title">Подготовить план на декабрь</div></div>
+        <span class="tm"></span><span class="grip">≡</span></div>
+      <div class="task done"><button class="cb on"></button>
+        <div class="t"><div class="title">Планёрка с командой</div></div>
+        <span class="tm">10:00</span><span class="grip">≡</span></div>
+    </section>
+
+    <section class="group">
+      <div class="group-head"><span class="name">Быт</span><span class="count">3</span>
+        <button class="plus">+</button></div>
+      <div class="task p-mid"><button class="cb"></button>
+        <div class="t"><div class="title">Забрать посылку</div></div>
+        <span class="tm">18:00</span><span class="grip">≡</span></div>
+      <div class="task"><button class="cb"></button>
+        <div class="t"><div class="title">Купить продукты</div></div>
+        <span class="tm"></span><span class="grip">≡</span></div>
+      <div class="task done"><button class="cb on"></button>
+        <div class="t"><div class="title">Вынести мусор</div></div>
+        <span class="tm"></span><span class="grip">≡</span></div>
+    </section>
+
+    <section class="overdue">
+      <div class="group-head"><span class="name">Просрочено</span><span class="count">2</span></div>
+      <div class="task p-high"><button class="cb"></button>
+        <div class="t"><div class="title">Оплатить страховку</div></div>
+        <span class="late">26 ноя</span><button class="jump">→</button></div>
+      <div class="task"><button class="cb"></button>
+        <div class="t"><div class="title">Записаться к стоматологу</div></div>
+        <span class="late">вчера</span><button class="jump">→</button></div>
+    </section>
+  </div>
+
+  <nav class="tabs">
+    <button class="tab on"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/><circle cx="19" cy="17" r="1.6"/></svg>Сегодня</button>
+    <button class="tab"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h8"/></svg>Общие</button>
+    <button class="tab"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 9.5h17M8 3v3.5M16 3v3.5"/></svg>Календарь</button>
+    <button class="tab"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Заметки</button>
+  </nav>
+</div>
+
+<!-- ══════════ ОБЩИЕ ══════════ -->
+<div class="phone general-screen">
+  <div class="g-head"><b>Общие задачи</b><span>без даты</span></div>
+
+  <div class="scroll">
+    <section class="group">
+      <div class="group-head"><span class="name">Работа</span><span class="count">3</span>
+        <button class="plus">+</button></div>
+      <div class="task p-mid"><button class="cb"></button>
+        <div class="t"><div class="title">Обновить резюме</div></div>
+        <button class="jump-w">→ сегодня</button></div>
+      <div class="task"><button class="cb"></button>
+        <div class="t"><div class="title">Разобрать почту</div></div>
+        <button class="jump-w">→ сегодня</button></div>
+      <div class="task p-high"><button class="cb"></button>
+        <div class="t"><div class="title">Подготовить план на декабрь</div></div>
+        <button class="jump-w">→ сегодня</button></div>
+    </section>
+
+    <section class="group">
+      <div class="group-head"><span class="name">Быт</span><span class="count">2</span>
+        <button class="plus">+</button></div>
+      <div class="task"><button class="cb"></button>
+        <div class="t"><div class="title">Записаться на техосмотр</div></div>
+        <button class="jump-w">→ сегодня</button></div>
+      <div class="task p-high"><button class="cb"></button>
+        <div class="t"><div class="title">Оплатить страховку</div></div>
+        <button class="jump-w">→ сегодня</button></div>
+    </section>
+  </div>
+
+  <nav class="tabs">
+    <button class="tab"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/><circle cx="19" cy="17" r="1.6"/></svg>Сегодня</button>
+    <button class="tab on"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h8"/></svg>Общие</button>
+    <button class="tab"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 9.5h17M8 3v3.5M16 3v3.5"/></svg>Календарь</button>
+    <button class="tab"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Заметки</button>
+  </nav>
+</div>
+
+<!-- ══════════ КАЛЕНДАРЬ ══════════ -->
+<div class="phone cal2 calendar-screen">
+  <div class="cal2-head">
+    <button class="arrow">‹</button>
+    <span class="m">Ноябрь 2026</span>
+    <button class="arrow">›</button>
+    <button class="add-ev">+</button>
+  </div>
+
+  <div class="chips-row">
+    <button class="chip on">Все</button>
+    <button class="chip">Быт</button>
+    <button class="chip">Работа</button>
+  </div>
+
+  <div class="wd"><span>пн</span><span>вт</span><span>ср</span><span>чт</span><span>пт</span><span>сб</span><span>вс</span></div>
+  <div class="mgrid" id="calGrid"></div>
+
+  <nav class="tabs">
+    <button class="tab"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/><circle cx="19" cy="17" r="1.6"/></svg>Сегодня</button>
+    <button class="tab"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h8"/></svg>Общие</button>
+    <button class="tab on"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 9.5h17M8 3v3.5M16 3v3.5"/></svg>Календарь</button>
+    <button class="tab"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Заметки</button>
+  </nav>
+</div>
+
+<!-- ══════════ КАРТОЧКА ЗАДАЧИ ══════════ -->
+<div class="phone card-screen">
+  <div class="card-top">
+    <button>Отмена</button>
+    <button class="done-btn">Готово</button>
+  </div>
+
+  <div class="card-body">
+    <input class="title-input" value="Сдать отчёт по кварталу">
+
+    <div class="dl-row">
+      <svg class="dl-flag" viewBox="0 0 24 24"><path class="pole" d="M7 3v18"/><path class="body" d="M7 4h10.5l-2.8 4.4 2.8 4.4H7z"/></svg>
+      <span class="dl-lbl">Дедлайн</span>
+      <span class="dl-val">30 ноября, 18:00</span>
+      <span class="dl-chev">›</span>
+    </div>
+
+    <div class="sec">Трек</div>
+    <div class="seg"><button class="on">Работа</button><button>Быт</button></div>
+
+    <div class="sec">Важность</div>
+    <div class="imp">
+      <button class="n"><i></i>Обычно</button>
+      <button class="m on"><i></i>Важно</button>
+      <button class="h"><i></i>Срочно</button>
+    </div>
+
+    <div class="sec">День</div>
+    <div class="chips">
+      <button class="chip on">Сегодня</button>
+      <button class="chip">Завтра</button>
+      <button class="chip">30 ноя</button>
+      <button class="chip">В общие</button>
+    </div>
+
+    <div class="box" style="margin-top:8px">
+      <div class="row"><span class="lbl">Показывать в календаре</span><button class="sw"></button></div>
+    </div>
+
+    <div class="sec">Время</div>
+    <div class="box">
+      <div class="row"><span class="lbl">Начало</span><span class="val">11:00</span></div>
+    </div>
+
+    <div class="sec">Заметка</div>
+    <textarea>Сверить цифры с бухгалтерией, приложить график за 4 квартал.</textarea>
+
+    <div class="sec">Повтор</div>
+    <div class="box">
+      <div class="row"><span class="lbl">Повторять</span><span class="val">Не повторять</span></div>
+    </div>
+
+    <div class="del"><button>Удалить задачу</button></div>
+  </div>
+</div>
+
+<!-- ══════════ ЗАМЕТКИ ══════════ -->
+<div class="phone notes-screen">
+  <div class="notes-head">
+    <span class="m">Заметки</span>
+    <button class="compose" data-nav="note">+</button>
+  </div>
+
+  <div class="search">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    <input placeholder="Поиск">
+  </div>
+
+  <div class="notes-scroll">
+    <div class="note-item" data-nav="note">
+      <div class="nt">Список на выходные</div>
+      <div class="np">Купить продукты, позвонить маме, забронировать стол…</div>
+      <div class="nd">27 ноября</div>
+    </div>
+    <div class="note-item" data-nav="note">
+      <div class="nt">Идеи для проекта</div>
+      <div class="np">Обсудить макет, подобрать цвета, показать заказчику…</div>
+      <div class="nd">25 ноября</div>
+    </div>
+    <div class="note-item" data-nav="note">
+      <div class="nt">Книги почитать</div>
+      <div class="np">«Атомные привычки», «Глубокая работа»…</div>
+      <div class="nd">20 ноября</div>
+    </div>
+  </div>
+
+  <nav class="tabs">
+    <button class="tab"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/><circle cx="19" cy="17" r="1.6"/></svg>Сегодня</button>
+    <button class="tab"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h8"/></svg>Общие</button>
+    <button class="tab"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 9.5h17M8 3v3.5M16 3v3.5"/></svg>Календарь</button>
+    <button class="tab on"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Заметки</button>
+  </nav>
+</div>
+
+<!-- ══════════ РЕДАКТОР ЗАМЕТКИ ══════════ -->
+<div class="phone note-screen">
+  <div class="card-top">
+    <button data-nav="notes">Отмена</button>
+    <button class="done-btn">Готово</button>
+  </div>
+
+  <div class="toolbar">
+    <button class="t-bold">B</button>
+    <button class="t-check">✓</button>
+    <button class="t-bullet">•</button>
+  </div>
+
+  <div class="note-editor">
+    <input class="note-title" value="Список на выходные">
+    <div class="nb-date">27 ноября, 11:24</div>
+    <div class="nb-line chk on">Купить продукты</div>
+    <div class="nb-line chk">Позвонить маме</div>
+    <div class="nb-line bullet">Забронировать стол на субботу</div>
+    <div class="nb-line plain"><b>Не забыть:</b> полить цветы перед отъездом</div>
+  </div>
+</div>
+
+<!-- ══════════ КАРТОЧКА СОБЫТИЯ ══════════ -->
+<div class="phone event-screen">
+  <div class="card-top">
+    <button data-nav="calendar">Отмена</button>
+    <button class="done-btn">Готово</button>
+  </div>
+
+  <div class="card-body">
+    <input class="title-input" value="Завтрак с Аней">
+
+    <div class="sec">День</div>
+    <div class="box">
+      <div class="row"><span class="lbl">День</span><span class="val">28 ноября</span></div>
+    </div>
+
+    <div class="sec">Время</div>
+    <div class="box">
+      <div class="row"><span class="lbl">Начало</span><span class="val">11:00</span></div>
+      <div class="row"><span class="lbl">Окончание</span><span class="val">12:30</span></div>
+    </div>
+
+    <div class="sec">Цвет</div>
+    <div class="swatches">
+      <button class="swatch c-red"></button>
+      <button class="swatch c-orange"></button>
+      <button class="swatch c-yellow"></button>
+      <button class="swatch c-green on"></button>
+      <button class="swatch c-blue"></button>
+      <button class="swatch c-purple"></button>
+      <button class="swatch c-pink"></button>
+    </div>
+
+    <div class="sec">Трек</div>
+    <div class="seg"><button>Работа</button><button class="on">Быт</button></div>
+
+    <div class="sec">Заметка</div>
+    <textarea>Кафе на Пятницкой, столик у окна.</textarea>
+
+    <div class="del"><button>Удалить событие</button></div>
+  </div>
+</div>
+
+<!-- ══════════ ДЕНЬ ИЗ КАЛЕНДАРЯ ══════════ -->
+<div class="phone daydetail-screen">
+  <div class="card-top">
+    <button data-nav="calendar">‹</button>
+    <span class="dd-title">28 ноября</span>
+    <button data-nav="calendar" style="opacity:0">›</button>
+  </div>
+
+  <div class="dd-scroll">
+    <div class="dd-sec">События</div>
+    <div class="ev c-green"><span class="tm" style="width:64px">11:00–12:30</span><span class="nm">Завтрак с Аней</span></div>
+    <div class="ev c-purple"><span class="tm" style="width:64px">19:00</span><span class="nm">Ужин с друзьями</span></div>
+
+    <div class="dd-sec">Работа</div>
+    <div class="task p-high"><button class="cb"></button>
+      <div class="t"><div class="title">Сдать отчёт по кварталу</div></div>
+      <span class="flag"><svg viewBox="0 0 24 24"><path class="pole" d="M7 3v18"/><path class="body" d="M7 4h10.5l-2.8 4.4 2.8 4.4H7z"/></svg></span><span class="tm">11:00</span><span class="grip">≡</span></div>
+    <div class="task"><button class="cb"></button>
+      <div class="t"><div class="title">Проверить пул задач</div></div>
+      <span class="tm"></span><span class="grip">≡</span></div>
+    <div class="task done"><button class="cb on"></button>
+      <div class="t"><div class="title">Планёрка с командой</div></div>
+      <span class="tm">10:00</span><span class="grip">≡</span></div>
+
+    <div class="dd-sec">Быт</div>
+    <div class="task p-mid"><button class="cb"></button>
+      <div class="t"><div class="title">Забрать посылку</div></div>
+      <span class="tm">18:00</span><span class="grip">≡</span></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  function show(v){ document.body.className = 'view-' + (v || 'day'); }
+
+  // программная разметка навигации, чтобы не трогать каждый элемент вручную
+  document.querySelectorAll('.tabs').forEach(function(tabs){
+    const order = ['day','general','calendar','notes'];
+    tabs.querySelectorAll('.tab').forEach(function(t, i){ t.setAttribute('data-nav', order[i]); });
+  });
+  document.querySelectorAll('.task .t').forEach(function(t){ t.setAttribute('data-nav','card'); });
+  document.querySelectorAll('.plus').forEach(function(b){ b.setAttribute('data-nav','card'); });
+  document.querySelectorAll('.add-ev').forEach(function(b){ b.setAttribute('data-nav','event'); });
+  document.querySelectorAll('.jump, .jump-w').forEach(function(b){ b.setAttribute('data-nav','day'); });
+  document.querySelectorAll('.note-item').forEach(function(b){ b.setAttribute('data-nav','note'); });
+  document.querySelectorAll('.card-screen .card-top button').forEach(function(b){ b.setAttribute('data-nav','day'); });
+  document.querySelectorAll('.note-screen .card-top button').forEach(function(b){ b.setAttribute('data-nav','notes'); });
+  document.querySelectorAll('.event-screen .card-top button').forEach(function(b){ b.setAttribute('data-nav','calendar'); });
+  document.querySelectorAll('.daydetail-screen .card-top button').forEach(function(b){ b.setAttribute('data-nav','calendar'); });
+
+  // один выбор среди соседей-кнопок
+  function single(el, scope){
+    const p = typeof scope === 'string' ? el.closest(scope) : scope;
+    if(!p) return;
+    p.querySelectorAll('button').forEach(function(b){ b.classList.remove('on'); });
+    el.classList.add('on');
+  }
+
+  document.addEventListener('click', function(e){
+    let el = e.target.closest('.cb');
+    if(el){ el.classList.toggle('on'); var t = el.closest('.task'); if(t) t.classList.toggle('done'); return; }
+    el = e.target.closest('.sw');
+    if(el){ el.classList.toggle('on'); return; }
+    el = e.target.closest('.seg button');
+    if(el){ single(el, '.seg'); return; }
+    el = e.target.closest('.imp button');
+    if(el){ single(el, '.imp'); return; }
+    el = e.target.closest('.chip');
+    if(el){ single(el, el.parentElement); return; }
+    el = e.target.closest('.swatch');
+    if(el){ single(el, '.swatches'); return; }
+    el = e.target.closest('.toolbar button');
+    if(el){ el.classList.toggle('on'); return; }
+    el = e.target.closest('.d');
+    if(el){ var strip = el.closest('.strip'); if(strip){ strip.querySelectorAll('.d').forEach(function(x){ x.classList.remove('sel'); }); el.classList.add('sel'); } return; }
+    el = e.target.closest('[data-nav]');
+    if(el){ show(el.getAttribute('data-nav')); }
+  });
+
+  buildCalendar();
+  show(location.hash.slice(1));
+
+  function buildCalendar(){
+    const grid = document.getElementById('calGrid');
+    if(!grid) return;
+    // [день, начало, конец(пусто=без конца), название, цвет]
+    const events = [
+      [3,'16:00','','Звонок','c-blue'],
+      [14,'13:00','15:00','ДР Сергея','c-pink'],
+      [21,'14:00','','Врач','c-purple'],
+      [28,'11:00','12:30','Завтрак с Аней','c-green'],
+      [28,'19:00','','Ужин с друзьями','c-purple']
+    ];
+    // задачи-точки: попадают только с флагом «показывать в календаре»
+    const tasks = {
+      23:['work','home'], 24:['work'], 26:['work'],
+      27:['home'], 28:['work','work','work'], 30:['home']
+    };
+    const deadlines = [28, 30];
+    const FLAG = '<span class="cflag"><svg viewBox="0 0 24 24"><path class="pole" d="M7 3v18"/><path class="body" d="M7 4h10.5l-2.8 4.4 2.8 4.4H7z"/></svg></span>';
+
+    let html = '';
+    for (let i = 0; i < 6; i++) html += '<div class="dc out"></div>';
+    for (let d = 1; d <= 30; d++) {
+      const cls = ['dc'];
+      if (d === 28) cls.push('today', 'sel');
+
+      const evs = events.filter(function(e){ return e[0] === d; });
+      const chips = evs.slice(0, 2).map(function(e){
+        const time = e[2] ? e[1] + '–' + e[2] : e[1];
+        return '<div class="cev ' + e[4] + '" data-nav="event"><div class="t">' + time + '</div><div class="n">' + e[3] + '</div></div>';
+      }).join('');
+      const more = evs.length > 2 ? '<div class="more">+' + (evs.length - 2) + '</div>' : '';
+
+      const ts = tasks[d] || [];
+      const dots = ts.slice(0, 4).map(function(t){ return '<i class="' + t + '"></i>'; }).join('') +
+                   (ts.length > 4 ? '<span class="cnt">+' + (ts.length - 4) + '</span>' : '');
+
+      html += '<div class="' + cls.join(' ') + '" data-nav="daydetail">' +
+              (deadlines.indexOf(d) >= 0 ? FLAG : '') +
+              '<span class="dn">' + d + '</span>' +
+              (ts.length ? '<div class="tdots">' + dots + '</div>' : '') +
+              chips + more + '</div>';
+    }
+    for (let i = 36; i < 42; i++) html += '<div class="dc out"></div>';
+    grid.innerHTML = html;
+  }
+})();
+</script>
+</body>
+</html>

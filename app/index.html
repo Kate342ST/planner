@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Планер</title>
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Планер">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#f2f2f7; --card:#fff; --text:#1c1c1e; --muted:#8e8e93;
+  --line:#e6e6eb; --chip:#ececf1; --accent:#0a84ff;
+  --home:#ff9500; --work:#0a84ff; --danger:#ff3b30;
+  --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#000; --card:#1c1c1e; --text:#fff; --muted:#8e8e93;
+    --line:#2c2c2e; --chip:#2c2c2e; --accent:#0a84ff;
+  }
+}
+
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+[hidden]{display:none !important;}
+
+html,body{height:100%;}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font:16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  overflow:hidden;
+}
+
+.app{
+  display:flex; flex-direction:column;
+  height:100dvh; max-width:640px; margin:0 auto; position:relative;
+}
+@media (min-width:700px){
+  .app{box-shadow:0 0 0 1px var(--line); background:var(--bg);}
+}
+
+/* ── верхняя панель ── */
+.topbar{
+  display:flex; align-items:flex-start; justify-content:space-between;
+  gap:12px; padding:calc(14px + env(safe-area-inset-top)) 20px 6px;
+}
+.topbar h1{margin:0; font-size:28px; letter-spacing:-0.02em; line-height:1.15;}
+.sub{margin:2px 0 0; font-size:13px; color:var(--muted);}
+.icon-btn{
+  border:0; background:var(--chip); color:var(--text);
+  width:34px; height:34px; border-radius:50%; font-size:18px; line-height:1;
+  cursor:pointer; flex:none;
+}
+
+/* ── контент ── */
+main{
+  flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch;
+  padding:6px 16px calc(96px + env(safe-area-inset-bottom));
+}
+.view{animation:in .18s ease;}
+@keyframes in{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:none;}}
+
+/* ── добавление ── */
+.addbar{
+  display:flex; align-items:center; gap:8px;
+  background:var(--card); border-radius:var(--radius);
+  padding:6px 6px 6px 14px; margin:8px 0 10px;
+  box-shadow:0 1px 0 var(--line), 0 6px 18px -12px rgba(0,0,0,.25);
+}
+.addbar input{
+  flex:1; min-width:0; border:0; background:none; color:var(--text);
+  font-size:16px; padding:8px 0; outline:none;
+}
+.addbar input::placeholder{color:var(--muted);}
+.round{
+  border:0; background:var(--accent); color:#fff; width:36px; height:36px;
+  border-radius:50%; font-size:22px; line-height:1; cursor:pointer; flex:none;
+  display:grid; place-items:center;
+}
+.round:active{transform:scale(.94);}
+
+/* ── фильтры ── */
+.chips{display:flex; gap:8px; margin:0 0 12px; overflow-x:auto; scrollbar-width:none;}
+.chips::-webkit-scrollbar{display:none;}
+.chip{
+  border:0; background:var(--chip); color:var(--text);
+  padding:7px 14px; border-radius:999px; font-size:14px; cursor:pointer;
+  white-space:nowrap; transition:.15s;
+}
+.chip.on{background:var(--text); color:var(--bg);}
+
+/* ── задачи ── */
+.task{
+  display:flex; align-items:flex-start; gap:12px;
+  background:var(--card); border-radius:var(--radius);
+  padding:12px 14px; margin-bottom:8px; cursor:pointer;
+}
+.task:active{transform:scale(.995);}
+.check{
+  width:22px; height:22px; border-radius:50%; flex:none; margin-top:2px;
+  border:2px solid #c7c7cc; background:none; cursor:pointer; padding:0;
+  display:grid; place-items:center; transition:.15s;
+}
+.check.on{background:var(--accent); border-color:var(--accent);}
+.check.on::after{
+  content:""; width:10px; height:6px; border-left:2px solid #fff; border-bottom:2px solid #fff;
+  transform:rotate(-45deg) translate(1px,-1px);
+}
+.task-main{flex:1; min-width:0;}
+.task-title{font-size:16px; line-height:1.3; word-break:break-word;}
+.task.done .task-title{color:var(--muted); text-decoration:line-through;}
+.task-meta{font-size:13px; color:var(--muted); margin-top:3px; display:flex; gap:8px; flex-wrap:wrap;}
+.task-meta .late{color:var(--danger);}
+.task-meta .ic{line-height:0; display:inline-flex; align-items:center;}
+.task-meta .ic svg{width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2;}
+.dot{width:8px; height:8px; border-radius:50%; flex:none; margin-top:6px;}
+.dot.home{background:var(--home);}
+.dot.work{background:var(--work);}
+
+.section-title{
+  display:flex; align-items:center; gap:8px;
+  font-size:13px; color:var(--muted); text-transform:uppercase;
+  letter-spacing:.04em; margin:18px 4px 8px; cursor:pointer;
+}
+.empty{
+  text-align:center; color:var(--muted); font-size:14px; line-height:1.6;
+  padding:34px 20px; border:1px dashed var(--line); border-radius:var(--radius);
+}
+
+/* ── календарь ── */
+.cal-head{display:flex; align-items:center; justify-content:space-between; margin:10px 0 8px;}
+.cal-head .month{font-size:18px; font-weight:600;}
+.nav-btn{
+  border:0; background:var(--chip); color:var(--text); width:32px; height:32px;
+  border-radius:50%; cursor:pointer; font-size:16px;
+}
+.weekdays{display:grid; grid-template-columns:repeat(7,1fr); gap:2px; margin-bottom:4px;}
+.weekdays span{text-align:center; font-size:11px; color:var(--muted); padding:4px 0;}
+.grid{display:grid; grid-template-columns:repeat(7,1fr); gap:2px;}
+.cell{
+  aspect-ratio:1/1; border:0; background:none; border-radius:10px; cursor:pointer;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+  color:var(--text); font-size:14px; padding:0;
+}
+.cell.other{color:#c7c7cc;}
+.cell.today .num{color:var(--accent); font-weight:700;}
+.cell.sel{background:var(--accent); color:#fff;}
+.cell.sel .num{color:#fff;}
+.dots{display:flex; gap:2px; height:5px;}
+.dots i{width:4px; height:4px; border-radius:50%; display:block;}
+.dots i.home{background:var(--home);}
+.dots i.work{background:var(--work);}
+.cell.sel .dots i{background:#fff;}
+
+.day-head{font-size:13px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin:18px 4px 8px;}
+.event{
+  display:flex; gap:12px; align-items:baseline;
+  background:var(--card); border-radius:var(--radius); padding:11px 14px; margin-bottom:8px;
+}
+.event .time{font-size:13px; color:var(--muted); width:44px; flex:none; font-variant-numeric:tabular-nums;}
+.event .bar{width:3px; align-self:stretch; border-radius:2px; flex:none;}
+.bar.home{background:var(--home);} .bar.work{background:var(--work);}
+.event .name{flex:1; font-size:15px;}
+
+/* ── заметки ── */
+.note-box{
+  background:var(--card); border-radius:var(--radius); padding:12px; margin:8px 0 14px;
+}
+.note-box textarea{
+  width:100%; border:0; background:none; color:var(--text); resize:none;
+  font:inherit; font-size:16px; min-height:84px; outline:none; line-height:1.5;
+}
+.note-actions{display:flex; justify-content:flex-end;}
+.btn{
+  border:0; background:var(--accent); color:#fff; padding:9px 18px;
+  border-radius:999px; font-size:15px; cursor:pointer;
+}
+.btn.ghost{background:var(--chip); color:var(--text);}
+.note{
+  background:var(--card); border-radius:var(--radius); padding:12px 14px; margin-bottom:8px;
+  position:relative;
+}
+.note p{margin:0; padding-right:22px; white-space:pre-wrap; word-break:break-word; font-size:15px; line-height:1.45;}
+.note .at{font-size:12px; color:var(--muted); margin-top:8px;}
+.note .del{
+  position:absolute; top:8px; right:8px; border:0; background:none;
+  color:var(--muted); font-size:18px; cursor:pointer; line-height:1;
+}
+
+/* ── нижние вкладки ── */
+.tabs{
+  position:absolute; left:0; right:0; bottom:0;
+  display:flex; background:color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter:blur(18px); border-top:1px solid var(--line);
+  padding:6px 0 calc(6px + env(safe-area-inset-bottom));
+}
+.tab{
+  flex:1; border:0; background:none; color:var(--muted);
+  display:flex; flex-direction:column; align-items:center; gap:2px;
+  font-size:11px; padding:6px 0; cursor:pointer;
+}
+.tab .ico{line-height:0;}
+.tab svg{width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round;}
+.tab.on{color:var(--accent);}
+
+/* ── шторка задачи ── */
+.overlay{
+  position:fixed; inset:0; background:rgba(0,0,0,.35); z-index:20;
+  animation:fade .18s ease;
+}
+@keyframes fade{from{opacity:0} to{opacity:1}}
+.sheet{
+  position:fixed; left:0; right:0; bottom:0; z-index:21;
+  background:var(--bg); border-radius:20px 20px 0 0;
+  max-width:640px; margin:0 auto;
+  padding:8px 16px calc(18px + env(safe-area-inset-bottom));
+  max-height:92dvh; overflow-y:auto;
+  animation:up .22s cubic-bezier(.2,.8,.3,1);
+}
+@keyframes up{from{transform:translateY(100%)} to{transform:none}}
+.grabber{width:36px; height:4px; border-radius:2px; background:var(--line); margin:4px auto 12px;}
+.sheet h2{margin:0 0 14px; font-size:18px;}
+.field{margin-bottom:14px;}
+.field label{display:block; font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin-bottom:6px;}
+.field input[type=text], .field input[type=date], .field input[type=time], .field textarea{
+  width:100%; border:0; background:var(--card); color:var(--text);
+  border-radius:10px; padding:11px 12px; font:inherit; font-size:16px; outline:none;
+}
+.field textarea{min-height:90px; resize:vertical; line-height:1.45;}
+.row2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+.seg{display:flex; background:var(--chip); border-radius:10px; padding:3px; gap:3px;}
+.seg button{
+  flex:1; border:0; background:none; color:var(--text); padding:8px; border-radius:8px;
+  font:inherit; font-size:14px; cursor:pointer;
+}
+.seg button.on{background:var(--card); box-shadow:0 1px 3px rgba(0,0,0,.12); font-weight:600;}
+.switch-row{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:4px 0 2px;}
+.switch-row span{font-size:15px;}
+.switch{
+  width:50px; height:30px; border-radius:999px; border:0; background:var(--chip);
+  position:relative; cursor:pointer; flex:none; transition:.18s;
+}
+.switch::after{
+  content:""; position:absolute; top:3px; left:3px; width:24px; height:24px;
+  border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.25); transition:.18s;
+}
+.switch.on{background:#34c759;}
+.switch.on::after{transform:translateX(20px);}
+.sheet-foot{display:flex; gap:10px; margin-top:6px;}
+.sheet-foot .btn{flex:1; text-align:center;}
+.btn.danger{background:var(--chip); color:var(--danger);}
+
+/* ── меню и тост ── */
+.menu-item{
+  display:block; width:100%; text-align:left; border:0; background:var(--card);
+  color:var(--text); font:inherit; font-size:16px; padding:15px 16px; cursor:pointer;
+  border-radius:12px; margin-bottom:8px;
+}
+.menu-item small{display:block; color:var(--muted); font-size:12px; margin-top:2px;}
+.toast{
+  position:fixed; left:50%; bottom:calc(90px + env(safe-area-inset-bottom));
+  transform:translate(-50%, 12px); background:#1c1c1e; color:#fff;
+  padding:10px 18px; border-radius:999px; font-size:14px; z-index:40;
+  opacity:0; pointer-events:none; transition:.22s;
+}
+.toast.on{opacity:1; transform:translate(-50%,0);}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header class="topbar">
+    <div>
+      <h1 id="title">Планер</h1>
+      <p class="sub" id="subtitle"></p>
+    </div>
+    <button class="icon-btn" id="menuBtn" aria-label="Ещё">⋯</button>
+  </header>
+
+  <main>
+    <!-- ═══ ПЛАНЕР ═══ -->
+    <section class="view" id="view-planner">
+      <form class="addbar" id="addForm">
+        <input id="newTitle" type="text" placeholder="Новая задача" autocomplete="off">
+        <button class="round" type="submit" aria-label="Добавить">+</button>
+      </form>
+
+      <div class="chips" id="plannerChips">
+        <button class="chip on" data-f="all">Все</button>
+        <button class="chip" data-f="home">Быт</button>
+        <button class="chip" data-f="work">Работа</button>
+      </div>
+
+      <div id="taskList"></div>
+
+      <div class="section-title" id="doneToggle" hidden>
+        <span id="doneLabel"></span>
+      </div>
+      <div id="doneList" hidden></div>
+    </section>
+
+    <!-- ═══ КАЛЕНДАРЬ ═══ -->
+    <section class="view" id="view-calendar" hidden>
+      <div class="cal-head">
+        <button class="nav-btn" id="prevMonth" aria-label="Назад">‹</button>
+        <span class="month" id="monthLabel"></span>
+        <button class="nav-btn" id="nextMonth" aria-label="Вперёд">›</button>
+      </div>
+
+      <div class="chips" id="calChips">
+        <button class="chip on" data-f="all">Все</button>
+        <button class="chip" data-f="home">Быт</button>
+        <button class="chip" data-f="work">Работа</button>
+      </div>
+
+      <div class="weekdays">
+        <span>пн</span><span>вт</span><span>ср</span><span>чт</span><span>пт</span><span>сб</span><span>вс</span>
+      </div>
+      <div class="grid" id="calGrid"></div>
+
+      <div class="day-head" id="dayHead"></div>
+      <div id="dayList"></div>
+    </section>
+
+    <!-- ═══ ЗАМЕТКИ ═══ -->
+    <section class="view" id="view-notes" hidden>
+      <div class="note-box">
+        <textarea id="newNote" placeholder="Что нужно запомнить…"></textarea>
+        <div class="note-actions">
+          <button class="btn" id="saveNote">Сохранить</button>
+        </div>
+      </div>
+      <div id="noteList"></div>
+    </section>
+  </main>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab on" data-tab="planner"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.2l2.4 2.4 4.6-5"/></svg></span>Планер</button>
+    <button class="tab" data-tab="calendar"><span class="ico"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 9.5h17M8 3v3.5M16 3v3.5"/></svg></span>Календарь</button>
+    <button class="tab" data-tab="notes"><span class="ico"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></span>Заметки</button>
+  </nav>
+</div>
+
+<!-- шторка задачи -->
+<div class="overlay" id="overlay" hidden></div>
+<div class="sheet" id="taskSheet" hidden>
+  <div class="grabber"></div>
+  <h2>Задача</h2>
+
+  <div class="field">
+    <label>Название</label>
+    <input type="text" id="fTitle">
+  </div>
+
+  <div class="field">
+    <label>Трек</label>
+    <div class="seg" id="fTrack">
+      <button data-t="home">Быт</button>
+      <button data-t="work">Работа</button>
+    </div>
+  </div>
+
+  <div class="row2">
+    <div class="field">
+      <label>Срок</label>
+      <input type="date" id="fDate">
+    </div>
+    <div class="field">
+      <label>Время</label>
+      <input type="time" id="fTime">
+    </div>
+  </div>
+
+  <div class="field switch-row">
+    <span>Показывать в календаре</span>
+    <button class="switch" id="fCal" aria-label="В календарь"></button>
+  </div>
+
+  <div class="field">
+    <label>Заметка к задаче</label>
+    <textarea id="fNote" placeholder="Подробности, ссылки, что угодно"></textarea>
+  </div>
+
+  <div class="sheet-foot">
+    <button class="btn ghost danger" id="deleteTask">Удалить</button>
+    <button class="btn" id="closeSheet">Готово</button>
+  </div>
+</div>
+
+<!-- меню -->
+<div class="sheet" id="menuSheet" hidden>
+  <div class="grabber"></div>
+  <h2>Данные</h2>
+  <button class="menu-item" id="toCalendar">В Календарь iPhone
+    <small>Скачать .ics — события с напоминаниями</small>
+  </button>
+  <button class="menu-item" id="exportJson">Сохранить копию
+    <small>Файл со всеми задачами и заметками</small>
+  </button>
+  <button class="menu-item" id="importJson">Загрузить копию
+    <small>Восстановить из файла</small>
+  </button>
+  <button class="menu-item" id="closeMenu">Закрыть</button>
+</div>
+
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ─────────── хранилище ───────────
+  const KEY = 'planer.v2';
+  const state = { tasks: [], notes: [] };
+  const ui = { tab: 'planner', pFilter: 'all', cFilter: 'all', month: new Date(), day: '' };
+
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const pad = n => String(n).padStart(2, '0');
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const isoOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const dateOf = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+  const today = () => isoOf(new Date());
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  const MN = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+  const MNOM = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+  const DN = ['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (!raw) return;
+      const p = JSON.parse(raw);
+      if (Array.isArray(p.tasks)) {
+        state.tasks = p.tasks.map(t => ({
+          id: t.id || uid(), title: t.title || '', track: t.track === 'work' ? 'work' : 'home',
+          date: t.date || '', time: t.time || '', note: t.note || '',
+          inCalendar: !!t.inCalendar, done: !!t.done
+        }));
+      }
+      if (Array.isArray(p.notes)) state.notes = p.notes;
+    } catch (e) { /* повреждённые данные — начинаем с чистого листа */ }
+  }
+  let saveTimer = null;
+  function save() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      try { localStorage.setItem(KEY, JSON.stringify({ tasks: state.tasks, notes: state.notes })); }
+      catch (e) { toast('Не удалось сохранить — нет места'); }
+    }, 120);
+  }
+
+  // ─────────── вспомогательное ───────────
+  function toast(msg) {
+    const el = $('#toast');
+    el.textContent = msg;
+    el.classList.add('on');
+    clearTimeout(toast.t);
+    toast.t = setTimeout(() => el.classList.remove('on'), 2000);
+  }
+
+  function humanDay(iso) {
+    if (!iso) return '';
+    const t = today();
+    if (iso === t) return 'сегодня';
+    const d1 = dateOf(iso), d0 = dateOf(t);
+    const diff = Math.round((d1 - d0) / 86400000);
+    if (diff === 1) return 'завтра';
+    if (diff === -1) return 'вчера';
+    if (diff === 2) return 'послезавтра';
+    const d = dateOf(iso);
+    const s = `${d.getDate()} ${MN[d.getMonth()]}`;
+    return d.getFullYear() === new Date().getFullYear() ? s : `${s} ${d.getFullYear()}`;
+  }
+
+  function sortTasks(a, b) {
+    if (a.done !== b.done) return a.done ? 1 : -1;
+    const ad = a.date || '9999-99-99', bd = b.date || '9999-99-99';
+    if (ad !== bd) return ad < bd ? -1 : 1;
+    const at = a.time || '99:99', bt = b.time || '99:99';
+    if (at !== bt) return at < bt ? -1 : 1;
+    return 0;
+  }
+
+  const byFilter = (list, f) => (f === 'all' ? list : list.filter(t => t.track === f));
+
+  // ─────────── планнер ───────────
+  function renderPlanner() {
+    const list = byFilter(state.tasks, ui.pFilter).sort(sortTasks);
+    const active = list.filter(t => !t.done);
+    const done = list.filter(t => t.done);
+    const box = $('#taskList');
+
+    if (!active.length) {
+      box.innerHTML = `<div class="empty">${state.tasks.length
+        ? 'На сегодня всё разобрано.'
+        : 'Пока пусто. Добавьте задачу сверху — введите текст и нажмите «+».'}</div>`;
+    } else {
+      box.innerHTML = active.map(taskRow).join('');
+    }
+
+    const dl = $('#doneList');
+    const dt = $('#doneToggle');
+    if (done.length) {
+      dt.hidden = false;
+      $('#doneLabel').textContent = `Выполнено · ${done.length}`;
+      dl.innerHTML = done.map(taskRow).join('');
+      dl.hidden = !ui.showDone;
+      dt.querySelector('span').textContent = `${ui.showDone ? '▾' : '▸'} Выполнено · ${done.length}`;
+    } else {
+      dt.hidden = true; dl.hidden = true; dl.innerHTML = '';
+    }
+  }
+
+  function taskRow(t) {
+    const overdue = t.date && t.date < today() && !t.done;
+    const meta = [];
+    if (t.date) meta.push(`<span class="${overdue ? 'late' : ''}">${humanDay(t.date)}${t.time ? ', ' + t.time : ''}</span>`);
+    if (t.inCalendar) meta.push('<span class="ic" title="в календаре"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 9.5h17"/></svg></span>');
+    if (t.note) meta.push('<span>✎</span>');
+    return `<div class="task ${t.done ? 'done' : ''}" data-id="${t.id}">
+      <button class="check ${t.done ? 'on' : ''}" data-act="toggle" aria-label="Готово"></button>
+      <div class="task-main">
+        <div class="task-title">${esc(t.title)}</div>
+        ${meta.length ? `<div class="task-meta">${meta.join('')}</div>` : ''}
+      </div>
+      <span class="dot ${t.track}"></span>
+    </div>`;
+  }
+
+  // ─────────── календарь ───────────
+  function renderCalendar() {
+    const y = ui.month.getFullYear(), m = ui.month.getMonth();
+    $('#monthLabel').textContent = `${MNOM[m]} ${y}`;
+
+    const first = new Date(y, m, 1);
+    const shift = (first.getDay() + 6) % 7;
+    const days = new Date(y, m + 1, 0).getDate();
+    const visible = byFilter(state.tasks.filter(t => t.inCalendar && t.date), ui.cFilter);
+
+    let html = '';
+    for (let i = 0; i < shift; i++) html += '<span></span>';
+    for (let d = 1; d <= days; d++) {
+      const iso = `${y}-${pad(m + 1)}-${pad(d)}`;
+      const items = visible.filter(t => t.date === iso);
+      const dots = items.slice(0, 3).map(t => `<i class="${t.track}"></i>`).join('');
+      const cls = ['cell'];
+      if (iso === today()) cls.push('today');
+      if (iso === ui.day) cls.push('sel');
+      html += `<button class="${cls.join(' ')}" data-day="${iso}">
+        <span class="num">${d}</span>
+        <span class="dots">${dots}</span>
+      </button>`;
+    }
+    $('#calGrid').innerHTML = html;
+
+    const shown = visible.filter(t => t.date === ui.day).sort(sortTasks);
+    const d = dateOf(ui.day);
+    $('#dayHead').textContent = `${DN[d.getDay()]}, ${d.getDate()} ${MN[d.getMonth()]}`;
+    $('#dayList').innerHTML = shown.length
+      ? shown.map(t => `<div class="event">
+          <span class="bar ${t.track}"></span>
+          <span class="time">${t.time || 'весь'}</span>
+          <span class="name ${t.done ? 'done-name' : ''}">${esc(t.title)}</span>
+        </div>`).join('')
+      : '<div class="empty">На этот день ничего не перенесено.</div>';
+  }
+
+  // ─────────── заметки ───────────
+  function renderNotes() {
+    const box = $('#noteList');
+    if (!state.notes.length) {
+      box.innerHTML = '<div class="empty">Здесь будут быстрые записи. Всё, что жалко потерять.</div>';
+      return;
+    }
+    box.innerHTML = state.notes.map(n => `
+      <div class="note">
+        <button class="del" data-del="${n.id}" aria-label="Удалить">×</button>
+        <p>${esc(n.text)}</p>
+        <div class="at">${n.at ? new Date(n.at).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}</div>
+      </div>`).join('');
+  }
+
+  // ─────────── вкладки ───────────
+  const TITLES = { planner: 'Планер', calendar: 'Календарь', notes: 'Заметки' };
+  function setTab(tab) {
+    ui.tab = tab;
+    $$('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+    ['planner', 'calendar', 'notes'].forEach(t => { $('#view-' + t).hidden = t !== tab; });
+    $('#title').textContent = TITLES[tab];
+    const now = new Date();
+    $('#subtitle').textContent = tab === 'planner'
+      ? `${DN[now.getDay()]}, ${now.getDate()} ${MN[now.getMonth()]}`
+      : tab === 'calendar' ? 'Задачи с пометкой «в календаре»' : 'Быстрые записи';
+    if (tab === 'calendar') renderCalendar();
+    if (tab === 'notes') renderNotes();
+    if (tab === 'planner') renderPlanner();
+    if (location.hash.slice(1) !== tab) history.replaceState(null, '', '#' + tab);
+    $('main').scrollTop = 0;
+  }
+
+  // ─────────── шторка задачи ───────────
+  let current = null;
+  function openTask(id) {
+    current = state.tasks.find(t => t.id === id);
+    if (!current) return;
+    $('#fTitle').value = current.title;
+    $('#fDate').value = current.date;
+    $('#fTime').value = current.time;
+    $('#fNote').value = current.note;
+    $('#fCal').classList.toggle('on', current.inCalendar);
+    $$('#fTrack button').forEach(b => b.classList.toggle('on', b.dataset.t === current.track));
+    $('#overlay').hidden = false;
+    $('#taskSheet').hidden = false;
+  }
+  function closeTask() {
+    $('#overlay').hidden = true;
+    $('#taskSheet').hidden = true;
+    current = null;
+  }
+  function patchTask(patch) {
+    if (!current) return;
+    Object.assign(current, patch);
+    save();
+    renderPlanner();
+    if (ui.tab === 'calendar') renderCalendar();
+  }
+
+  // ─────────── ICS для Календаря ───────────
+  function icsEscape(s) {
+    return String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+  }
+  function stamp() {
+    const d = new Date();
+    return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`;
+  }
+  function makeICS() {
+    const items = state.tasks.filter(t => t.date && t.inCalendar);
+    const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Планер//RU', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+    items.forEach(t => {
+      const ymd = t.date.replace(/-/g, '');
+      L.push('BEGIN:VEVENT');
+      L.push(`UID:${t.id}@planer`);
+      L.push(`DTSTAMP:${stamp()}`);
+      if (t.time) {
+        const hm = t.time.replace(':', '') + '00';
+        L.push(`DTSTART:${ymd}T${hm}`);
+        L.push(`DTEND:${ymd}T${hm}`);
+      } else {
+        const next = new Date(dateOf(t.date).getTime() + 86400000);
+        L.push(`DTSTART;VALUE=DATE:${ymd}`);
+        L.push(`DTEND;VALUE=DATE:${isoOf(next).replace(/-/g, '')}`);
+      }
+      L.push(`SUMMARY:${icsEscape((t.track === 'work' ? '💼 ' : '🏠 ') + t.title)}`);
+      if (t.note) L.push(`DESCRIPTION:${icsEscape(t.note)}`);
+      L.push('BEGIN:VALARM', 'TRIGGER:-PT15M', 'ACTION:DISPLAY', `DESCRIPTION:${icsEscape(t.title)}`, 'END:VALARM');
+      L.push('END:VEVENT');
+    });
+    L.push('END:VCALENDAR');
+    return L.join('\r\n');
+  }
+
+  function download(name, text, type) {
+    const blob = new Blob([text], { type: type || 'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
+  // ─────────── события ───────────
+  $('#addForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const input = $('#newTitle');
+    const title = input.value.trim();
+    if (!title) return;
+    state.tasks.push({
+      id: uid(), title, track: ui.pFilter === 'work' ? 'work' : 'home',
+      date: '', time: '', note: '', inCalendar: false, done: false
+    });
+    input.value = '';
+    save();
+    renderPlanner();
+  });
+
+  $('#taskList').addEventListener('click', e => {
+    const row = e.target.closest('.task');
+    if (!row) return;
+    if (e.target.closest('[data-act="toggle"]')) {
+      const t = state.tasks.find(x => x.id === row.dataset.id);
+      if (t) { t.done = !t.done; save(); renderPlanner(); }
+      return;
+    }
+    openTask(row.dataset.id);
+  });
+
+  $('#doneList').addEventListener('click', e => {
+    const row = e.target.closest('.task');
+    if (!row) return;
+    if (e.target.closest('[data-act="toggle"]')) {
+      const t = state.tasks.find(x => x.id === row.dataset.id);
+      if (t) { t.done = false; save(); renderPlanner(); }
+      return;
+    }
+    openTask(row.dataset.id);
+  });
+
+  $('#doneToggle').addEventListener('click', () => {
+    ui.showDone = !ui.showDone;
+    renderPlanner();
+  });
+
+  $('#plannerChips').addEventListener('click', e => {
+    const b = e.target.closest('.chip'); if (!b) return;
+    ui.pFilter = b.dataset.f;
+    $$('#plannerChips .chip').forEach(c => c.classList.toggle('on', c === b));
+    renderPlanner();
+  });
+
+  $('#calChips').addEventListener('click', e => {
+    const b = e.target.closest('.chip'); if (!b) return;
+    ui.cFilter = b.dataset.f;
+    $$('#calChips .chip').forEach(c => c.classList.toggle('on', c === b));
+    renderCalendar();
+  });
+
+  $('#calGrid').addEventListener('click', e => {
+    const b = e.target.closest('.cell'); if (!b) return;
+    ui.day = b.dataset.day;
+    renderCalendar();
+  });
+
+  $('#prevMonth').addEventListener('click', () => {
+    ui.month = new Date(ui.month.getFullYear(), ui.month.getMonth() - 1, 1);
+    renderCalendar();
+  });
+  $('#nextMonth').addEventListener('click', () => {
+    ui.month = new Date(ui.month.getFullYear(), ui.month.getMonth() + 1, 1);
+    renderCalendar();
+  });
+
+  $('#tabs').addEventListener('click', e => {
+    const b = e.target.closest('.tab'); if (!b) return;
+    setTab(b.dataset.tab);
+  });
+
+  // поля задачи
+  $('#fTitle').addEventListener('input', e => patchTask({ title: e.target.value }));
+  $('#fDate').addEventListener('change', e => patchTask({ date: e.target.value }));
+  $('#fTime').addEventListener('change', e => patchTask({ time: e.target.value }));
+  $('#fNote').addEventListener('input', e => patchTask({ note: e.target.value }));
+  $('#fCal').addEventListener('click', e => {
+    const on = !e.currentTarget.classList.contains('on');
+    e.currentTarget.classList.toggle('on', on);
+    patchTask({ inCalendar: on });
+  });
+  $('#fTrack').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    $$('#fTrack button').forEach(x => x.classList.toggle('on', x === b));
+    patchTask({ track: b.dataset.t });
+  });
+  $('#closeSheet').addEventListener('click', closeTask);
+  $('#overlay').addEventListener('click', closeTask);
+
+  $('#deleteTask').addEventListener('click', () => {
+    if (!current) return;
+    state.tasks = state.tasks.filter(t => t.id !== current.id);
+    save(); closeTask(); renderPlanner();
+    if (ui.tab === 'calendar') renderCalendar();
+    toast('Задача удалена');
+  });
+
+  // заметки
+  $('#saveNote').addEventListener('click', () => {
+    const ta = $('#newNote');
+    const text = ta.value.trim();
+    if (!text) return;
+    state.notes.unshift({ id: uid(), text, at: Date.now() });
+    ta.value = '';
+    save(); renderNotes(); toast('Записано');
+  });
+  $('#noteList').addEventListener('click', e => {
+    const b = e.target.closest('[data-del]'); if (!b) return;
+    state.notes = state.notes.filter(n => n.id !== b.dataset.del);
+    save(); renderNotes();
+  });
+
+  // меню
+  function closeMenu() { $('#menuSheet').hidden = true; $('#overlay').hidden = true; }
+  $('#menuBtn').addEventListener('click', () => {
+    $('#menuSheet').hidden = false; $('#overlay').hidden = false;
+  });
+  $('#closeMenu').addEventListener('click', closeMenu);
+
+  $('#toCalendar').addEventListener('click', () => {
+    const ics = makeICS();
+    if (ics.indexOf('BEGIN:VEVENT') === -1) { toast('Сначала отметьте задачи «в календаре»'); return; }
+    download('planer.ics', ics, 'text/calendar;charset=utf-8');
+    closeMenu();
+    toast('Файл сохранён — откройте его и нажмите «Добавить все»');
+  });
+
+  $('#exportJson').addEventListener('click', () => {
+    download('planer-backup.json', JSON.stringify({ tasks: state.tasks, notes: state.notes }, null, 2), 'application/json');
+    closeMenu();
+    toast('Копия сохранена');
+  });
+
+  $('#importJson').addEventListener('click', () => { $('#importFile').click(); });
+  $('#importFile').addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const p = JSON.parse(r.result);
+        if (Array.isArray(p.tasks)) state.tasks = p.tasks;
+        if (Array.isArray(p.notes)) state.notes = p.notes;
+        save(); renderPlanner(); renderNotes(); renderCalendar(); closeMenu();
+        toast('Данные восстановлены');
+      } catch (err) { toast('Не получилось прочитать файл'); }
+    };
+    r.readAsText(f);
+    e.target.value = '';
+  });
+
+  // старт
+  load();
+  const h = location.hash.slice(1);
+  ui.day = today();
+  ui.month = new Date();
+  setTab(['planner', 'calendar', 'notes'].includes(h) ? h : 'planner');
+
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>

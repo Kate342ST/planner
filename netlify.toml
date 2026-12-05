@@ -1,0 +1,4 @@
+# Настройки публикации на Netlify: раздаём только папку app/
+[build]
+  command = ""
+  publish = "app"

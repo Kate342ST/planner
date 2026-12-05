@@ -512,7 +512,7 @@ body.view-shopping .shopping-screen{display:flex;}
     </div>
 
     <div class="sec">Трек</div>
-    <div class="seg"><button class="on">Работа</button><button>Быт</button></div>
+    <div class="seg"><button class="on">Работа</button><button>Быт</button><button>Здоровье</button></div>
 
     <div class="sec">Важность</div>
     <div class="imp">
@@ -633,20 +633,8 @@ body.view-shopping .shopping-screen{display:flex;}
       <div class="row"><span class="lbl">Окончание</span><span class="val">12:30</span></div>
     </div>
 
-    <div class="sec">Цвет</div>
-    <div class="swatches">
-      <button class="swatch c-red"></button>
-      <button class="swatch c-orange"></button>
-      <button class="swatch c-yellow"></button>
-      <button class="swatch c-green on"></button>
-      <button class="swatch c-blue"></button>
-      <button class="swatch c-purple"></button>
-      <button class="swatch c-pink"></button>
-      <button class="swatch c-teal"></button>
-    </div>
-
     <div class="sec">Трек</div>
-    <div class="seg"><button>Работа</button><button class="on">Быт</button></div>
+    <div class="seg"><button>Работа</button><button class="on">Быт</button><button>Здоровье</button></div>
 
     <div class="sec">Заметка</div>
     <textarea>Кафе на Пятницкой, столик у окна.</textarea>
@@ -781,11 +769,11 @@ body.view-shopping .shopping-screen{display:flex;}
     const events = [
       [3,'16:00','','Звонок','c-blue','work'],
       [8,'12:30','13:30','Стоматолог','c-teal','health'],
-      [14,'13:00','15:00','ДР Сергея','c-pink','home'],
+      [14,'13:00','15:00','ДР Сергея','c-green','home'],
       [16,'09:00','','Критические дни','c-teal','health'],
-      [21,'14:00','','Врач','c-purple','health'],
+      [21,'14:00','','Врач','c-teal','health'],
       [28,'11:00','12:30','Завтрак с Аней','c-green','home'],
-      [28,'19:00','','Ужин с друзьями','c-purple','home']
+      [28,'19:00','','Ужин с друзьями','c-green','home']
     ];
     // задачи-точки: попадают только с флагом «показывать в календаре»
     const tasks = {

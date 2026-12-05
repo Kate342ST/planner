@@ -147,6 +147,30 @@ main{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch;
 .ev-row .tm{font-size:12.5px; color:var(--muted); width:64px; flex:none; font-variant-numeric:tabular-nums;}
 .ev-row .nm{font-size:14.5px; flex:1; min-width:0;}
 
+/* ── заметки ── */
+.search-row{display:flex; gap:8px; align-items:center; margin:4px 0 10px;}
+.search-row input{flex:1; min-width:0; border:0; background:var(--card); border-radius:10px; padding:10px 12px; font:inherit; font-size:15px; color:var(--text); outline:none;}
+.compose{border:0; background:var(--accent); color:#fff; width:34px; height:34px; border-radius:50%; cursor:pointer; font-size:19px; line-height:1; flex:none; display:grid; place-items:center; padding-bottom:1px;}
+.note-item{background:var(--card); border-radius:12px; padding:12px 14px; margin-bottom:8px; cursor:pointer;}
+.note-item .nt{font-size:15px; font-weight:600;}
+.note-item .np{font-size:13px; color:var(--muted); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.note-item .nd{font-size:11px; color:#b0b0b6; margin-top:6px;}
+.note-title-input{width:100%; border:0; background:none; outline:none; font:inherit; font-size:20px; font-weight:700; padding:2px 0 8px; color:var(--text);}
+.toolbar{display:flex; gap:4px; padding:2px 0 8px;}
+.toolbar button{border:0; background:var(--chip); color:var(--text); width:36px; height:34px; border-radius:9px; font:inherit; cursor:pointer; font-size:16px;}
+#tbBold{font-weight:700;}
+#noteText{min-height:150px;}
+.note-preview-label{font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; margin:8px 2px 6px;}
+.note-preview{background:var(--card); border-radius:12px; padding:10px 12px;}
+.nb-line{position:relative; font-size:15px; line-height:1.55; padding:4px 0 4px 28px; color:var(--text);}
+.nb-line::before{content:""; position:absolute; left:2px; top:9px; width:15px; height:15px; border:1.5px solid #c7c7cc; border-radius:4px; background:#fff;}
+.nb-line.chk{cursor:pointer;}
+.nb-line.chk.on::before{background:var(--accent); border-color:var(--accent);}
+.nb-line.chk.on::after{content:""; position:absolute; left:5px; top:11px; width:8px; height:4.5px; border-left:2px solid #fff; border-bottom:2px solid #fff; transform:rotate(-45deg);}
+.nb-line.bullet::before{width:6px; height:6px; border-radius:50%; background:var(--text); border:0; top:13px; left:6px;}
+.nb-line.plain::before{display:none;}
+.nb-line.plain{padding-left:2px;}
+
 /* ── вкладки ── */
 .tabs{position:absolute; left:0; right:0; bottom:0; display:flex;
   background:color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter:blur(18px);
@@ -258,7 +282,11 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
       <div class="grid" id="calGrid"></div>
     </section>
     <section id="view-notes" hidden>
-      <div class="empty">Заметки появятся в следующем этапе.</div>
+      <div class="search-row">
+        <input id="noteSearch" placeholder="Поиск">
+        <button class="compose" id="addNote">+</button>
+      </div>
+      <div id="noteList"></div>
     </section>
     <section id="view-shopping" hidden>
       <div class="empty">Список покупок появится в следующем этапе.</div>
@@ -425,6 +453,30 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
   <div class="del"><button id="deleteEvent">Удалить событие</button></div>
 </div>
 
+<!-- редактор заметки -->
+<div class="sheet" id="noteSheet" hidden>
+  <div class="grabber"></div>
+  <div class="sheet-top">
+    <button id="cancelNote">Отмена</button>
+    <button class="done" id="saveNote">Готово</button>
+  </div>
+
+  <input class="note-title-input" id="noteTitle" placeholder="Заголовок">
+
+  <div class="toolbar">
+    <button id="tbBold" title="Жирный">B</button>
+    <button id="tbCheck" title="Галочка">✓</button>
+    <button id="tbBullet" title="Пункт">•</button>
+  </div>
+
+  <textarea id="noteText" placeholder="Текст заметки. Жирный — **слово**, галочка — [ ] пункт, список — - пункт."></textarea>
+
+  <div class="note-preview-label">Предпросмотр</div>
+  <div class="note-preview" id="notePreview"></div>
+
+  <div class="del"><button id="deleteNote">Удалить заметку</button></div>
+</div>
+
 <!-- меню перестановки -->
 <div class="pop" id="reorderPop" hidden></div>
 <div class="toast" id="toast"></div>
@@ -436,7 +488,7 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
   // ─────────── хранилище ───────────
   const KEY = 'planer.v3';
   const state = { tasks: [], events: [], notes: [], purchases: [], meta: { lastBackup: null } };
-  const ui = { tab: 'day', day: '', week: new Date(), editing: null, reorderId: null, calFilter: 'all', calMonth: new Date(), calDay: '', dayDetail: '', editingEvent: null, eventNew: false, eventSnapshot: null };
+  const ui = { tab: 'day', day: '', week: new Date(), editing: null, reorderId: null, calFilter: 'all', calMonth: new Date(), calDay: '', dayDetail: '', editingEvent: null, eventNew: false, eventSnapshot: null, noteQuery: '', editingNote: null, noteNew: false, noteSnapshot: null };
 
   const $ = (s, r=document) => r.querySelector(s);
   const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
@@ -651,6 +703,134 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
     </div>`;
   }
 
+  // ─────────── заметки ───────────
+  function inlineMd(s){
+    s = escapeHtml(s);
+    return s.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+  }
+  function renderNoteHtml(text){
+    return String(text).split('\n').map(function(line){
+      const m1 = line.match(/^\[( |x)\] (.*)$/);
+      if(m1) return '<div class="nb-line chk' + (m1[1]==='x' ? ' on' : '') + '">' + inlineMd(m1[2]) + '</div>';
+      const m2 = line.match(/^- (.*)$/);
+      if(m2) return '<div class="nb-line bullet">' + inlineMd(m2[1]) + '</div>';
+      return '<div class="nb-line plain">' + inlineMd(line) + '</div>';
+    }).join('');
+  }
+  function stripMd(line){
+    return String(line).replace(/^\[( |x)\] /, '').replace(/^- /, '').replace(/\*\*/g, '');
+  }
+  function notePreviewText(text){
+    const lines = String(text).split('\n').filter(l => l.trim()).map(stripMd);
+    return lines.join(' · ').slice(0, 90);
+  }
+  function noteListTitle(n){
+    if(n.title) return n.title;
+    const lines = String(n.text).split('\n');
+    for(const l of lines){ if(l.trim()) return stripMd(l.trim()).slice(0, 60); }
+    return 'Без названия';
+  }
+  function renderNotes(){
+    const q = (ui.noteQuery || '').toLowerCase();
+    const list = state.notes
+      .filter(n => !q || ((n.title||'') + ' ' + (n.text||'')).toLowerCase().indexOf(q) >= 0)
+      .sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
+    let html = '';
+    list.forEach(function(n){
+      const d = n.createdAt ? new Date(n.createdAt) : null;
+      const date = d ? (d.getDate() + ' ' + MN[d.getMonth()] + ', ' + pad(d.getHours()) + ':' + pad(d.getMinutes())) : '';
+      html += '<div class="note-item" data-id="' + n.id + '">' +
+        '<div class="nt">' + escapeHtml(noteListTitle(n)) + '</div>' +
+        '<div class="np">' + escapeHtml(notePreviewText(n.text)) + '</div>' +
+        '<div class="nd">' + date + '</div></div>';
+    });
+    if(!list.length){
+      html = '<div class="empty">' + (state.notes.length ? 'Ничего не найдено.' : 'Заметок пока нет. Нажмите «+».') + '</div>';
+    }
+    $('#noteList').innerHTML = html;
+  }
+  function renderNotePreview(){
+    $('#notePreview').innerHTML = renderNoteHtml($('#noteText').value);
+  }
+  function openNote(id){
+    ui.noteNew = !id;
+    ui.noteSnapshot = null;
+    let n;
+    if(id){
+      n = state.notes.find(x => x.id === id);
+      if(!n) return;
+      ui.editingNote = id;
+      ui.noteSnapshot = JSON.parse(JSON.stringify(n));
+    } else {
+      ui.editingNote = null;
+      n = { id: uid(), title: '', text: '', createdAt: Date.now() };
+    }
+    $('#noteTitle').value = n.title;
+    $('#noteText').value = n.text;
+    $('#deleteNote').hidden = !id;
+    renderNotePreview();
+    $('#overlay').hidden = false;
+    $('#noteSheet').hidden = false;
+  }
+  function closeNote(){
+    if(ui.noteSnapshot){
+      const n = state.notes.find(x => x.id === ui.editingNote);
+      if(n) Object.assign(n, ui.noteSnapshot);
+    }
+    ui.noteSnapshot = null;
+    ui.noteNew = false;
+    ui.editingNote = null;
+    $('#noteSheet').hidden = true;
+    syncOverlay();
+    renderNotes();
+  }
+  function commitNote(){
+    const title = $('#noteTitle').value.trim();
+    const text = $('#noteText').value;
+    if(ui.noteNew){
+      if(!title && !text.trim()){ closeNote(); return; }
+      state.notes.push({ id: uid(), title: title, text: text, createdAt: Date.now() });
+    } else {
+      const n = state.notes.find(x => x.id === ui.editingNote);
+      if(!n){ closeNote(); return; }
+      n.title = title || n.title;
+      n.text = text;
+    }
+    save();
+    ui.noteSnapshot = null;
+    closeNote();
+  }
+  function insertBold(){
+    const ta = $('#noteText');
+    const s = ta.selectionStart, e = ta.selectionEnd;
+    ta.value = ta.value.slice(0, s) + '**' + ta.value.slice(s, e) + '**' + ta.value.slice(e);
+    ta.focus();
+    ta.selectionStart = ta.selectionEnd = s + 2;
+    renderNotePreview();
+  }
+  function toggleCheckLine(){
+    const ta = $('#noteText');
+    const s = ta.selectionStart;
+    const ls = ta.value.lastIndexOf('\n', s - 1) + 1;
+    let le = ta.value.indexOf('\n', s); if(le === -1) le = ta.value.length;
+    const line = ta.value.slice(ls, le);
+    let nl;
+    if(line.startsWith('[ ] ')) nl = '[x] ' + line.slice(4);
+    else if(line.startsWith('[x] ')) nl = '[ ] ' + line.slice(4);
+    else nl = '[ ] ' + line;
+    ta.value = ta.value.slice(0, ls) + nl + ta.value.slice(le);
+    renderNotePreview();
+  }
+  function addBulletLine(){
+    const ta = $('#noteText');
+    const s = ta.selectionStart;
+    const ls = ta.value.lastIndexOf('\n', s - 1) + 1;
+    const line = ta.value.slice(ls, s);
+    if(line.startsWith('- ')) return;
+    ta.value = ta.value.slice(0, ls) + '- ' + ta.value.slice(ls);
+    renderNotePreview();
+  }
+
   // ─────────── календарь ───────────
   const FLAG_SVG = '<span class="cflag"><svg viewBox="0 0 24 24"><path class="pole" d="M7 3v18"/><path class="body" d="M7 4h10.5l-2.8 4.4 2.8 4.4H7z"/></svg></span>';
   function renderCalendar(){
@@ -722,6 +902,7 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
     if(tab === 'day') renderDay();
     if(tab === 'general') renderGeneral();
     if(tab === 'calendar') renderCalendar();
+    if(tab === 'notes') renderNotes();
     $('main').scrollTop = 0;
   }
 
@@ -911,7 +1092,7 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
     syncOverlay();
   }
   function syncOverlay(){
-    $('#overlay').hidden = $('#taskSheet').hidden && $('#eventSheet').hidden && $('#daySheet').hidden && $('#menuSheet').hidden;
+    $('#overlay').hidden = $('#taskSheet').hidden && $('#eventSheet').hidden && $('#daySheet').hidden && $('#menuSheet').hidden && $('#noteSheet').hidden;
   }
 
   function reorderTask(id, dir){
@@ -972,8 +1153,8 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
       {id:uid(),title:'Критические дни',day:d(2),time:'',end:'',track:'health',note:'',repeat:'month'}
     ];
     state.notes = [
-      {id:uid(),title:'Список на выходные',text:'Купить продукты, позвонить маме, забронировать стол',createdAt:Date.now()},
-      {id:uid(),title:'Идеи для проекта',text:'Обсудить макет, подобрать цвета',createdAt:Date.now()-86400000}
+      {id:uid(),title:'Список на выходные',text:'[ ] Купить продукты\n[x] Позвонить маме\n- Забронировать стол\n**Не забыть** полить цветы',createdAt:Date.now()},
+      {id:uid(),title:'Идеи для проекта',text:'**Важно:** обсудить макет\n- подобрать цвета\n- показать заказчику',createdAt:Date.now()-86400000}
     ];
     state.purchases = [
       {id:uid(),name:'Молоко',done:true,order:0},
@@ -1059,6 +1240,35 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
     if(!e.target.closest('#reorderPop') && !e.target.closest('[data-act="reorder"]')) hideReorder();
   });
 
+  // заметки
+  $('#noteSearch').addEventListener('input', e => { ui.noteQuery = e.target.value; renderNotes(); });
+  $('#addNote').addEventListener('click', () => openNote(null));
+  $('#noteList').addEventListener('click', e => {
+    const item = e.target.closest('.note-item');
+    if(item) openNote(item.dataset.id);
+  });
+  $('#cancelNote').addEventListener('click', closeNote);
+  $('#saveNote').addEventListener('click', commitNote);
+  $('#deleteNote').addEventListener('click', () => {
+    state.notes = state.notes.filter(x => x.id !== ui.editingNote);
+    save(); closeNote(); toast('Заметка удалена');
+  });
+  $('#tbBold').addEventListener('click', insertBold);
+  $('#tbCheck').addEventListener('click', toggleCheckLine);
+  $('#tbBullet').addEventListener('click', addBulletLine);
+  $('#noteText').addEventListener('input', renderNotePreview);
+  $('#notePreview').addEventListener('click', e => {
+    const line = e.target.closest('.nb-line.chk');
+    if(!line) return;
+    const idx = Array.from($('#notePreview').querySelectorAll('.nb-line')).indexOf(line);
+    const ta = $('#noteText');
+    const lines = ta.value.split('\n');
+    if(idx < 0 || idx >= lines.length) return;
+    lines[idx] = lines[idx].startsWith('[x] ') ? '[ ] ' + lines[idx].slice(4) : '[x] ' + lines[idx].slice(4);
+    ta.value = lines.join('\n');
+    renderNotePreview();
+  });
+
   // календарь
   $('#calGrid').addEventListener('click', e => {
     const ev = e.target.closest('.cev');
@@ -1118,7 +1328,7 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
   // карточка
   $('#tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if(b) setTab(b.dataset.tab); });
   $('#cancelTask').addEventListener('click', closeTask);
-  $('#overlay').addEventListener('click', () => { closeTask(); closeEvent(); closeDay(); closeMenu(); });
+  $('#overlay').addEventListener('click', () => { closeTask(); closeEvent(); closeDay(); closeMenu(); closeNote(); });
   $('#saveTask').addEventListener('click', commitTask);
   $('#deleteTask').addEventListener('click', () => {
     state.tasks = state.tasks.filter(x => x.id !== ui.editing);

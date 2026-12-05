@@ -360,6 +360,95 @@ const tests = [
       finish('редактирование события работает');`
   },
   {
+    name: 'заметки: создание появляется в списке',
+    js: `
+      q('#tabs .tab[data-tab="notes"]').click();
+      q('#addNote').click();
+      q('#noteTitle').value = 'Моя заметка';
+      q('#noteText').value = 'Текст заметки';
+      q('#saveNote').click();
+      var items = qa('#noteList .note-item');
+      eq(items.length, 1, 'заметка в списке');
+      eq(items[0].querySelector('.nt').textContent, 'Моя заметка', 'заголовок виден');
+      finish('заметка создана');`
+  },
+  {
+    name: 'заметки: отмена не создаёт',
+    js: `
+      q('#tabs .tab[data-tab="notes"]').click();
+      q('#addNote').click();
+      q('#noteTitle').value = 'Не сохранится';
+      q('#cancelNote').click();
+      eq(qa('#noteList .note-item').length, 0, 'заметка не создана');
+      finish('отмена работает');`
+  },
+  {
+    name: 'заметки: поиск фильтрует',
+    js: `
+      ${seed}
+      q('#tabs .tab[data-tab="notes"]').click();
+      eq(qa('#noteList .note-item').length, 2, 'две заметки');
+      q('#noteSearch').value = 'выходные';
+      q('#noteSearch').dispatchEvent(new Event('input'));
+      eq(qa('#noteList .note-item').length, 1, 'найдена одна');
+      q('#noteSearch').value = 'zzzz';
+      q('#noteSearch').dispatchEvent(new Event('input'));
+      eq(qa('#noteList .note-item').length, 0, 'ничего не найдено');
+      finish('поиск работает');`
+  },
+  {
+    name: 'заметки: форматирование рендерится',
+    js: `
+      ${seed}
+      q('#tabs .tab[data-tab="notes"]').click();
+      q('#addNote').click();
+      q('#noteTitle').value = 'Формат';
+      q('#noteText').value = '[ ] Купить продукты\\n[x] Позвонить маме\\n- Забронировать\\n**Жирный** текст';
+      q('#saveNote').click();
+      var item = qa('#noteList .note-item').find(function(i){ return i.querySelector('.nt').textContent === 'Формат'; });
+      assert(item, 'заметка «Формат» в списке');
+      item.click();
+      eq(q('#noteTitle').value, 'Формат', 'открылась нужная заметка');
+      var p = q('#notePreview');
+      assert(p.querySelector('.nb-line.chk'), 'чекбокс есть');
+      assert(p.querySelector('.nb-line.chk.on'), 'выполненный чекбокс есть');
+      assert(p.querySelector('.nb-line.bullet'), 'пункт есть');
+      assert(p.querySelector('.nb-line b'), 'жирный есть');
+      finish('форматирование рендерится');`
+  },
+  {
+    name: 'заметки: чекбокс в предпросмотре переключается',
+    js: `
+      ${seed}
+      q('#tabs .tab[data-tab="notes"]').click();
+      q('#addNote').click();
+      q('#noteTitle').value = 'Чеклист';
+      q('#noteText').value = '[ ] Сделать зарядку';
+      q('#saveNote').click();
+      var item = qa('#noteList .note-item').find(function(i){ return i.querySelector('.nt').textContent === 'Чеклист'; });
+      assert(item, 'заметка «Чеклист» в списке');
+      item.click();
+      eq(q('#noteText').value, '[ ] Сделать зарядку', 'открылась нужная заметка');
+      var chk = q('#notePreview .nb-line.chk');
+      assert(chk && !chk.classList.contains('on'), 'сначала не отмечен');
+      chk.click();
+      var chk2 = q('#notePreview .nb-line.chk');
+      assert(chk2.classList.contains('on'), 'стал отмечен');
+      eq(q('#noteText').value, '[x] Сделать зарядку', 'текст обновился');
+      finish('чекбокс переключается');`
+  },
+  {
+    name: 'заметки: удаление',
+    js: `
+      ${seed}
+      q('#tabs .tab[data-tab="notes"]').click();
+      eq(qa('#noteList .note-item').length, 2, 'две заметки');
+      q('#noteList .note-item').click();
+      q('#deleteNote').click();
+      eq(qa('#noteList .note-item').length, 1, 'осталась одна');
+      finish('удаление работает');`
+  },
+  {
     name: 'данные переживают перезагрузку',
     steps: [
       `

@@ -261,6 +261,105 @@ const tests = [
       finish('чип «В общие» работает');`
   },
   {
+    name: 'календарь: сетка, точки и флажок дедлайна',
+    js: `
+      ${seed}
+      q('#tabs .tab[data-tab="calendar"]').click();
+      assert(q('#monthLabel').textContent.length > 0, 'месяц подписан');
+      assert(q('#calGrid .cell.today'), 'ячейка сегодня есть');
+      var cell = q('#calGrid .cell.today');
+      assert(cell.querySelector('.tdots i.work'), 'синяя точка (работа)');
+      assert(cell.querySelector('.tdots i.home'), 'зелёная точка (быт)');
+      assert(cell.querySelector('.tdots i.health'), 'бирюзовая точка (здоровье)');
+      assert(cell.querySelector('.cflag'), 'флажок дедлайна');
+      finish('сетка, точки и флажок дедлайна видны');`
+  },
+  {
+    name: 'календарь: фильтры по трекам',
+    js: `
+      ${seed}
+      q('#tabs .tab[data-tab="calendar"]').click();
+      q('#calFilters .chip[data-f="work"]').click();
+      var cell = q('#calGrid .cell.today');
+      assert(cell.querySelector('.tdots i.work'), 'точка работы осталась');
+      assert(!cell.querySelector('.tdots i.home'), 'точка быта скрыта');
+      assert(!cell.querySelector('.tdots i.health'), 'точка здоровья скрыта');
+      q('#calFilters .chip[data-f="health"]').click();
+      cell = q('#calGrid .cell.today');
+      assert(cell.querySelector('.tdots i.health'), 'точка здоровья видна');
+      assert(!cell.querySelector('.tdots i.work'), 'точка работы скрыта');
+      finish('фильтры работают');`
+  },
+  {
+    name: 'календарь: событие создаётся и удаляется',
+    js: `
+      ${seed}
+      q('#tabs .tab[data-tab="calendar"]').click();
+      var before = qa('#calGrid .cev').length;
+      q('#addEvent').click();
+      assert(!q('#eventSheet').hidden, 'шторка события открылась');
+      q('#evTitle').value = 'Стоматолог';
+      q('#evTime').value = '12:30';
+      qa('#evTrack button[data-t="health"]')[0].click();
+      q('#saveEvent').click();
+      eq(qa('#calGrid .cev').length, before + 1, 'событие появилось в сетке');
+      var cell = q('#calGrid .cell.today');
+      var cev = Array.from(cell.querySelectorAll('.cev')).find(function(c){ return c.textContent.indexOf('Стоматолог') >= 0; });
+      assert(cev, 'плашка в ячейке сегодня');
+      cev.click();
+      assert(!q('#eventSheet').hidden, 'карточка события открылась');
+      q('#deleteEvent').click();
+      eq(qa('#calGrid .cev').length, before, 'событие удалено');
+      finish('создание и удаление события работает');`
+  },
+  {
+    name: 'событие: отмена не создаёт его',
+    js: `
+      ${seed}
+      q('#tabs .tab[data-tab="calendar"]').click();
+      var before = qa('#calGrid .cev').length;
+      q('#addEvent').click();
+      q('#evTitle').value = 'Не должно создаться';
+      q('#cancelEvent').click();
+      eq(qa('#calGrid .cev').length, before, 'событие не создано');
+      finish('отмена события работает');`
+  },
+  {
+    name: 'календарь: тап по дню открывает события и задачи',
+    js: `
+      ${seed}
+      q('#tabs .tab[data-tab="calendar"]').click();
+      q('#calGrid .cell.today').click();
+      assert(!q('#daySheet').hidden, 'шторка дня открылась');
+      assert(q('#dayDetail .dd-sec'), 'раздел «События» есть');
+      var titles = qa('#dayDetail .task .title').map(function(t){return t.textContent;});
+      assert(titles.indexOf('Сдать отчёт по кварталу') >= 0, 'задачи дня видны');
+      q('#closeDay').click();
+      assert(q('#daySheet').hidden, 'шторка закрывается');
+      finish('тап по дню работает');`
+  },
+  {
+    name: 'событие: редактирование сохраняется',
+    js: `
+      ${seed}
+      q('#tabs .tab[data-tab="calendar"]').click();
+      q('#addEvent').click();
+      q('#evTitle').value = 'Утренняя пробежка';
+      q('#saveEvent').click();
+      var cell = q('#calGrid .cell.today');
+      var cev = Array.from(cell.querySelectorAll('.cev')).find(function(c){ return c.textContent.indexOf('Утренняя пробежка') >= 0; });
+      assert(cev, 'событие создано');
+      cev.click();
+      q('#evTitle').value = 'Вечерняя пробежка';
+      qa('#evTrack button[data-t="health"]')[0].click();
+      q('#saveEvent').click();
+      var cell2 = q('#calGrid .cell.today');
+      var renamed = Array.from(cell2.querySelectorAll('.cev')).find(function(c){ return c.textContent.indexOf('Вечерняя пробежка') >= 0; });
+      assert(renamed, 'название изменилось');
+      assert(renamed.classList.contains('health'), 'цвет по треку здоровье');
+      finish('редактирование события работает');`
+  },
+  {
     name: 'данные переживают перезагрузку',
     steps: [
       `

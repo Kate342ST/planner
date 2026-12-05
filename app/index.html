@@ -111,6 +111,42 @@ main{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch;
 .g-head span{display:block; font-size:12px; color:var(--muted); margin-top:1px;}
 .jump-w{border:0; background:none; color:var(--accent); font:inherit; font-size:12px; cursor:pointer; flex:none; padding:2px 0; white-space:nowrap;}
 
+/* ── календарь ── */
+.cal-head{display:flex; align-items:center; gap:8px; margin:10px 0 8px;}
+.cal-head .month{font-size:18px; font-weight:600; flex:1; text-align:center;}
+.nav-btn{border:0; background:var(--chip); color:var(--text); width:32px; height:32px; border-radius:50%; cursor:pointer; font-size:16px; flex:none;}
+.add-ev{border:0; background:var(--accent); color:#fff; width:32px; height:32px; border-radius:50%; cursor:pointer; font-size:20px; flex:none; display:grid; place-items:center; padding-bottom:1px;}
+#calFilters{margin:0 0 10px;}
+.weekdays{display:grid; grid-template-columns:repeat(7,1fr); gap:2px; margin-bottom:4px;}
+.weekdays span{text-align:center; font-size:11px; color:var(--muted); padding:4px 0;}
+.grid{display:grid; grid-template-columns:repeat(7,1fr); gap:2px; margin-bottom:16px;}
+.cell{position:relative; background:var(--card); border-radius:8px; min-height:62px; padding:3px 2px; display:flex; flex-direction:column; gap:2px; overflow:hidden; cursor:pointer; border:0; font-family:inherit; text-align:left;}
+.cell .num{font-size:13px; padding:0 3px 1px; line-height:1.2; color:var(--text);}
+.cell.today .num{color:var(--accent); font-weight:700;}
+.cev{color:#fff; border-radius:4px; padding:2px 4px; line-height:1.2; overflow:hidden;}
+.cev .t{font-size:9.5px; font-weight:700; opacity:.95; white-space:nowrap;}
+.cev .n{font-size:10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.cev.work{background:var(--work);} .cev.home{background:var(--home);} .cev.health{background:var(--health);}
+.tdots{display:flex; gap:2px; padding:0 3px 1px; flex-wrap:wrap; align-items:center;}
+.tdots i{width:5px; height:5px; border-radius:50%; display:block;}
+.tdots i.work{background:var(--work);} .tdots i.home{background:var(--home);} .tdots i.health{background:var(--health);}
+.tdots .cnt{font-size:8.5px; color:var(--muted);}
+.more{font-size:9px; color:var(--muted); padding-left:3px;}
+.cflag{position:absolute; top:2px; right:3px; width:10px; height:10px; color:var(--high);}
+.cflag svg{width:10px; height:10px;}
+.cflag .pole{fill:none; stroke:currentColor; stroke-width:3; stroke-linecap:round;}
+.cflag .body{fill:currentColor;}
+
+/* ── день из календаря ── */
+#daySheet{z-index:20;}
+.day-title{font-size:17px; font-weight:650;}
+.dd-sec{font-size:12px; font-weight:650; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:14px 4px 7px;}
+.ev-row{display:flex; align-items:center; gap:10px; background:var(--card); border-radius:10px; margin-bottom:4px; padding:9px 12px 9px 14px; position:relative; cursor:pointer;}
+.ev-row::before{content:""; position:absolute; left:6px; top:8px; bottom:8px; width:3px; border-radius:2px;}
+.ev-row.work::before{background:var(--work);} .ev-row.home::before{background:var(--home);} .ev-row.health::before{background:var(--health);}
+.ev-row .tm{font-size:12.5px; color:var(--muted); width:64px; flex:none; font-variant-numeric:tabular-nums;}
+.ev-row .nm{font-size:14.5px; flex:1; min-width:0;}
+
 /* ── вкладки ── */
 .tabs{position:absolute; left:0; right:0; bottom:0; display:flex;
   background:color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter:blur(18px);
@@ -204,7 +240,22 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
       <div id="generalList"></div>
     </section>
     <section id="view-calendar" hidden>
-      <div class="empty">Календарь появится в следующем этапе.</div>
+      <div class="cal-head">
+        <button class="nav-btn" id="prevMonth">‹</button>
+        <span class="month" id="monthLabel"></span>
+        <button class="nav-btn" id="nextMonth">›</button>
+        <button class="add-ev" id="addEvent">+</button>
+      </div>
+      <div class="chips" id="calFilters">
+        <button class="chip on" data-f="all">Все</button>
+        <button class="chip" data-f="home">Быт</button>
+        <button class="chip" data-f="work">Работа</button>
+        <button class="chip" data-f="health">Здоровье</button>
+      </div>
+      <div class="weekdays">
+        <span>пн</span><span>вт</span><span>ср</span><span>чт</span><span>пт</span><span>сб</span><span>вс</span>
+      </div>
+      <div class="grid" id="calGrid"></div>
     </section>
     <section id="view-notes" hidden>
       <div class="empty">Заметки появятся в следующем этапе.</div>
@@ -312,6 +363,68 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
   <button class="menu-item" id="closeMenu">Закрыть</button>
 </div>
 
+<!-- день из календаря -->
+<div class="sheet" id="daySheet" hidden>
+  <div class="grabber"></div>
+  <div class="sheet-top">
+    <button id="closeDay">‹</button>
+    <span class="day-title" id="dayTitle"></span>
+    <button class="done" id="addEventDay" style="font-size:20px">+</button>
+  </div>
+  <div id="dayDetail"></div>
+</div>
+
+<!-- карточка события -->
+<div class="sheet" id="eventSheet" hidden>
+  <div class="grabber"></div>
+  <div class="sheet-top">
+    <button id="cancelEvent">Отмена</button>
+    <button class="done" id="saveEvent">Готово</button>
+  </div>
+
+  <input class="title-input" id="evTitle" placeholder="Название события">
+
+  <div class="field">
+    <label>День</label>
+    <div class="row"><input type="date" id="evDay"></div>
+  </div>
+
+  <div class="field">
+    <label>Время</label>
+    <div class="row">
+      <input type="time" id="evTime">
+      <input type="time" id="evEnd">
+    </div>
+  </div>
+
+  <div class="field">
+    <label>Трек</label>
+    <div class="seg" id="evTrack">
+      <button data-t="work">Работа</button>
+      <button data-t="home">Быт</button>
+      <button data-t="health">Здоровье</button>
+    </div>
+  </div>
+
+  <div class="field">
+    <label>Повтор</label>
+    <div class="seg" id="evRepeat">
+      <button data-r="none" class="on">Нет</button>
+      <button data-r="day">День</button>
+      <button data-r="weekdays">Будни</button>
+      <button data-r="week">Неделя</button>
+      <button data-r="month">Месяц</button>
+    </div>
+  </div>
+
+  <div class="field">
+    <label>Заметка</label>
+    <textarea id="evNote" placeholder="Подробности"></textarea>
+  </div>
+
+  <div class="del"><button id="deleteEvent">Удалить событие</button></div>
+</div>
+
 <!-- меню перестановки -->
 <div class="pop" id="reorderPop" hidden></div>
 <div class="toast" id="toast"></div>
@@ -323,7 +436,7 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
   // ─────────── хранилище ───────────
   const KEY = 'planer.v3';
   const state = { tasks: [], events: [], notes: [], purchases: [], meta: { lastBackup: null } };
-  const ui = { tab: 'day', day: '', week: new Date(), editing: null, reorderId: null };
+  const ui = { tab: 'day', day: '', week: new Date(), editing: null, reorderId: null, calFilter: 'all', calMonth: new Date(), calDay: '', dayDetail: '', editingEvent: null, eventNew: false, eventSnapshot: null };
 
   const $ = (s, r=document) => r.querySelector(s);
   const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
@@ -404,6 +517,16 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
     }
     return false;
   }
+  function eventOnDay(ev, iso){
+    if(ev.repeat === 'none') return ev.day === iso;
+    if(!ev.day || iso < ev.day) return false;
+    const d = dateOf(iso), a = dateOf(ev.day);
+    if(ev.repeat === 'day') return true;
+    if(ev.repeat === 'weekdays') return d.getDay() >= 1 && d.getDay() <= 5;
+    if(ev.repeat === 'week') return d.getDay() === a.getDay();
+    if(ev.repeat === 'month') return d.getDate() === a.getDate();
+    return false;
+  }
   function humanDay(iso){
     if(!iso) return '';
     const t = todayISO();
@@ -461,13 +584,13 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
         <div class="group-head"><span class="dot ${tr.id}"></span><span class="name">${tr.name}</span>
           <span class="count">${list.length}</span>
           <button class="plus" data-track="${tr.id}">+</button></div>
-        ${list.map(taskRow).join('')}
+        ${list.map(t => taskRow(t, ui.day)).join('')}
       </section>`;
     });
 
     html += `<section class="overdue">
       <div class="group-head"><span class="name">Просрочено</span><span class="count">${overdue.length}</span></div>
-      ${overdue.map(t => taskRow(t, true)).join('')}
+      ${overdue.map(t => taskRow(t, ui.day, { isOver:true })).join('')}
     </section>`;
 
     $('#dayList').innerHTML = html;
@@ -479,18 +602,19 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
     const now = new Date().getTime();
     return dl - now <= 86400000 && dl - now > -86400000 * 3;
   }
-  function taskRow(t, isOver){
-    const done = taskDoneOn(t, ui.day);
-    const lateFlag = (deadlineSoon(t) || (t.deadline && t.deadline.slice(0,10) < ui.day)) ? 'late' : '';
+  function taskRow(t, iso, opts){
+    const o = opts || {};
+    const done = taskDoneOn(t, iso);
+    const lateFlag = (deadlineSoon(t) || (t.deadline && t.deadline.slice(0,10) < iso)) ? 'late' : '';
     const flagHtml = t.deadline
       ? `<span class="flag ${lateFlag}"><svg viewBox="0 0 24 24"><path class="pole" d="M7 3v18"/><path class="body" d="M7 4h10.5l-2.8 4.4 2.8 4.4H7z"/></svg></span>` : '';
     const timeHtml = t.time ? `<span class="tm">${t.time}</span>` : '';
-    const lateHtml = isOver ? `<span class="late">${humanDay(taskDue(t))}</span><button class="jump" data-jump="${t.id}">→</button>` : '';
+    const lateHtml = o.isOver ? `<span class="late">${humanDay(taskDue(t))}</span><button class="jump" data-jump="${t.id}">→</button>` : '';
+    const gripHtml = o.noGrip ? '' : '<button class="grip" data-act="reorder">≡</button>';
     return `<div class="task p-${t.importance} ${done?'done':''}" data-id="${t.id}">
       <button class="cb ${done?'on':''}" data-act="toggle"></button>
       <div class="t"><div class="title">${escapeHtml(t.title)}</div></div>
-      ${flagHtml}${timeHtml}${lateHtml}
-      <button class="grip" data-act="reorder">≡</button>
+      ${flagHtml}${timeHtml}${lateHtml}${gripHtml}
     </div>`;
   }
 
@@ -527,6 +651,68 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
     </div>`;
   }
 
+  // ─────────── календарь ───────────
+  const FLAG_SVG = '<span class="cflag"><svg viewBox="0 0 24 24"><path class="pole" d="M7 3v18"/><path class="body" d="M7 4h10.5l-2.8 4.4 2.8 4.4H7z"/></svg></span>';
+  function renderCalendar(){
+    const y = ui.calMonth.getFullYear(), m = ui.calMonth.getMonth();
+    $('#monthLabel').textContent = MNOM[m] + ' ' + y;
+    const first = new Date(y, m, 1);
+    const shift = (first.getDay() + 6) % 7;
+    const daysInMonth = new Date(y, m + 1, 0).getDate();
+    const f = ui.calFilter;
+
+    let html = '';
+    for(let i=0;i<shift;i++) html += '<span></span>';
+    for(let d=1; d<=daysInMonth; d++){
+      const iso = y + '-' + pad(m+1) + '-' + pad(d);
+      const evs = state.events
+        .filter(ev => eventOnDay(ev, iso) && (f === 'all' || ev.track === f))
+        .sort((a,b) => (a.time||'99:99').localeCompare(b.time||'99:99'));
+      const chips = evs.slice(0,2).map(function(ev){
+        const time = ev.time ? (ev.time + (ev.end ? '–' + ev.end : '')) : '';
+        return '<div class="cev ' + ev.track + '" data-evid="' + ev.id + '"><div class="t">' + escapeHtml(time) + '</div><div class="n">' + escapeHtml(ev.title) + '</div></div>';
+      }).join('');
+      const more = evs.length > 2 ? '<div class="more">+' + (evs.length - 2) + '</div>' : '';
+
+      const ts = state.tasks.filter(t => t.inCalendar && taskOnDay(t, iso) && (f === 'all' || t.track === f));
+      const dots = ts.slice(0,4).map(function(t){ return '<i class="' + t.track + '"></i>'; }).join('') +
+                   (ts.length > 4 ? '<span class="cnt">+' + (ts.length - 4) + '</span>' : '');
+      const flag = state.tasks.some(t => t.deadline && t.deadline.slice(0,10) === iso && (f === 'all' || t.track === f)) ? FLAG_SVG : '';
+
+      html += '<div class="cell' + (iso === todayISO() ? ' today' : '') + '" data-day="' + iso + '">' +
+              flag + '<span class="num">' + d + '</span>' +
+              (ts.length ? '<div class="tdots">' + dots + '</div>' : '') +
+              chips + more + '</div>';
+    }
+    $('#calGrid').innerHTML = html;
+  }
+
+  function renderDayDetail(iso){
+    const d = dateOf(iso);
+    $('#dayTitle').textContent = d.getDate() + ' ' + MN[d.getMonth()];
+    const evs = state.events
+      .filter(ev => eventOnDay(ev, iso))
+      .sort((a,b) => (a.time||'99:99').localeCompare(b.time||'99:99'));
+    let html = '<div class="dd-sec">События</div>';
+    html += evs.map(function(ev){
+      const time = ev.time ? (ev.time + (ev.end ? '–' + ev.end : '')) : 'весь день';
+      return '<div class="ev-row ' + ev.track + '" data-evid="' + ev.id + '"><span class="tm">' + escapeHtml(time) + '</span><span class="nm">' + escapeHtml(ev.title) + '</span></div>';
+    }).join('');
+    if(!evs.length) html += '<div class="empty">Событий нет. Добавьте кнопкой «+».</div>';
+
+    const tracks = [
+      { id:'work', name:'Работа' },
+      { id:'home', name:'Быт' },
+      { id:'health', name:'Здоровье' }
+    ];
+    tracks.forEach(function(tr){
+      const list = state.tasks.filter(t => t.track === tr.id && taskOnDay(t, iso)).sort((a,b)=>(a.order||0)-(b.order||0));
+      html += '<div class="dd-sec">' + tr.name + '</div>';
+      html += list.map(function(t){ return taskRow(t, iso, { noGrip:true }); }).join('');
+    });
+    $('#dayDetail').innerHTML = html;
+  }
+
   // ─────────── вкладки ───────────
   function setTab(tab){
     ui.tab = tab;
@@ -535,6 +721,7 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
     $('#title').textContent = {day:'Сегодня',general:'Общие',calendar:'Календарь',notes:'Заметки',shopping:'Покупки'}[tab];
     if(tab === 'day') renderDay();
     if(tab === 'general') renderGeneral();
+    if(tab === 'calendar') renderCalendar();
     $('main').scrollTop = 0;
   }
 
@@ -571,6 +758,11 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
     $('#overlay').hidden = false;
     $('#taskSheet').hidden = false;
   }
+  function renderAll(){
+    if(ui.tab === 'day') renderDay();
+    else if(ui.tab === 'general') renderGeneral();
+    else if(ui.tab === 'calendar'){ renderCalendar(); if(!$('#daySheet').hidden) renderDayDetail(ui.dayDetail); }
+  }
   function closeTask(){
     // отмена: вернуть исходные значения существующей задачи
     if(ui.snapshot){
@@ -580,9 +772,9 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
     ui.snapshot = null;
     ui.isNew = false;
     ui.editing = null;
-    $('#overlay').hidden = true;
     $('#taskSheet').hidden = true;
-    if(ui.tab === 'day') renderDay(); else if(ui.tab === 'general') renderGeneral();
+    syncOverlay();
+    renderAll();
   }
   function setSeg(sel, val){
     $$(sel + ' button').forEach(b => b.classList.toggle('on', b.dataset.t === val || b.dataset.i === val || b.dataset.r === val));
@@ -640,6 +832,88 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
     closeTask();
   }
 
+  // ─────────── карточка события ───────────
+  function openEvent(id, presetDay){
+    ui.eventNew = !id;
+    ui.eventSnapshot = null;
+    let ev;
+    if(id){
+      ev = state.events.find(x => x.id === id);
+      if(!ev) return;
+      ui.editingEvent = id;
+      ui.eventSnapshot = JSON.parse(JSON.stringify(ev));
+    } else {
+      ui.editingEvent = null;
+      ev = { id: uid(), title: '', day: presetDay || todayISO(), time: '', end: '', track: 'home', note: '', repeat: 'none' };
+    }
+    $('#evTitle').value = ev.title;
+    $('#evDay').value = ev.day;
+    $('#evTime').value = ev.time;
+    $('#evEnd').value = ev.end;
+    setSeg('#evTrack', ev.track);
+    setSeg('#evRepeat', ev.repeat);
+    $('#evNote').value = ev.note;
+    $('#deleteEvent').hidden = !id;
+    $('#overlay').hidden = false;
+    $('#eventSheet').hidden = false;
+  }
+  function closeEvent(){
+    if(ui.eventSnapshot){
+      const ev = state.events.find(x => x.id === ui.editingEvent);
+      if(ev) Object.assign(ev, ui.eventSnapshot);
+    }
+    ui.eventSnapshot = null;
+    ui.eventNew = false;
+    ui.editingEvent = null;
+    $('#eventSheet').hidden = true;
+    syncOverlay();
+    renderAll();
+  }
+  function commitEvent(){
+    const title = $('#evTitle').value.trim();
+    if(ui.eventNew){
+      if(!title){ closeEvent(); return; }
+      state.events.push({
+        id: uid(), title: title,
+        day: $('#evDay').value || todayISO(),
+        time: $('#evTime').value,
+        end: $('#evEnd').value,
+        track: selectedSeg('#evTrack'),
+        note: $('#evNote').value,
+        repeat: selectedSeg('#evRepeat')
+      });
+    } else {
+      const ev = state.events.find(x => x.id === ui.editingEvent);
+      if(!ev){ closeEvent(); return; }
+      ev.title = title || ev.title;
+      ev.day = $('#evDay').value || ev.day;
+      ev.time = $('#evTime').value;
+      ev.end = $('#evEnd').value;
+      ev.track = selectedSeg('#evTrack');
+      ev.note = $('#evNote').value;
+      ev.repeat = selectedSeg('#evRepeat');
+    }
+    save();
+    ui.eventSnapshot = null;
+    closeEvent();
+  }
+
+  // ─────────── день из календаря ───────────
+  function openDay(iso){
+    ui.dayDetail = iso;
+    renderDayDetail(iso);
+    $('#overlay').hidden = false;
+    $('#daySheet').hidden = false;
+  }
+  function closeDay(){
+    ui.dayDetail = '';
+    $('#daySheet').hidden = true;
+    syncOverlay();
+  }
+  function syncOverlay(){
+    $('#overlay').hidden = $('#taskSheet').hidden && $('#eventSheet').hidden && $('#daySheet').hidden && $('#menuSheet').hidden;
+  }
+
   function reorderTask(id, dir){
     const t = state.tasks.find(x => x.id === id);
     if(!t) return;
@@ -664,7 +938,7 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
 
   // ─────────── меню и демо-данные ───────────
   function openMenu(){ $('#menuSheet').hidden = false; $('#overlay').hidden = false; }
-  function closeMenu(){ $('#menuSheet').hidden = true; $('#overlay').hidden = true; }
+  function closeMenu(){ $('#menuSheet').hidden = true; syncOverlay(); }
   function seedDemo(){
     const d = off => isoOf(addDays(new Date(), off));
     const mk = (title, track, importance, day, o) => Object.assign({
@@ -672,15 +946,15 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
       time:'', deadline:'', note:'', repeat:'none', inCalendar:false, done:false, order:0
     }, o||{});
     state.tasks = [
-      mk('Сдать отчёт по кварталу','work','urgent',d(0),{time:'11:00',deadline:d(0)+'T18:00',order:0}),
+      mk('Сдать отчёт по кварталу','work','urgent',d(0),{time:'11:00',deadline:d(0)+'T18:00',inCalendar:true,order:0}),
       mk('Созвон с подрядчиком','work','important',d(0),{time:'14:30',order:1}),
       mk('Проверить пул задач','work','normal',d(0),{order:2}),
       mk('Планёрка с командой','work','normal',d(0),{time:'10:00',done:true,order:3}),
-      mk('Забрать посылку','home','important',d(0),{time:'18:00',order:0}),
+      mk('Забрать посылку','home','important',d(0),{time:'18:00',inCalendar:true,order:0}),
       mk('Купить продукты','home','normal',d(0),{order:1}),
       mk('Вынести мусор','home','normal',d(0),{done:true,order:2}),
       mk('Сделать зарядку','health','normal',d(0),{time:'08:00',done:true,order:0}),
-      mk('Принять витамины','health','important',d(0),{time:'09:00',repeat:'day',order:1}),
+      mk('Принять витамины','health','important',d(0),{time:'09:00',repeat:'day',inCalendar:true,order:1}),
       mk('Подготовить план на декабрь','work','normal',d(1),{order:4}),
       mk('Сходить в спортзал','health','normal',d(1),{time:'19:00',order:2}),
       mk('Оплатить страховку','home','urgent',d(-3),{deadline:d(-1)+'T12:00',order:3}),
@@ -785,10 +1059,66 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
     if(!e.target.closest('#reorderPop') && !e.target.closest('[data-act="reorder"]')) hideReorder();
   });
 
+  // календарь
+  $('#calGrid').addEventListener('click', e => {
+    const ev = e.target.closest('.cev');
+    if(ev){ openEvent(ev.dataset.evid); return; }
+    const cell = e.target.closest('.cell');
+    if(cell){ ui.calDay = cell.dataset.day; openDay(cell.dataset.day); }
+  });
+  $('#calFilters').addEventListener('click', e => {
+    const b = e.target.closest('.chip'); if(!b) return;
+    ui.calFilter = b.dataset.f;
+    $$('#calFilters .chip').forEach(c => c.classList.toggle('on', c === b));
+    renderCalendar();
+  });
+  $('#prevMonth').addEventListener('click', () => {
+    ui.calMonth = new Date(ui.calMonth.getFullYear(), ui.calMonth.getMonth()-1, 1);
+    renderCalendar();
+  });
+  $('#nextMonth').addEventListener('click', () => {
+    ui.calMonth = new Date(ui.calMonth.getFullYear(), ui.calMonth.getMonth()+1, 1);
+    renderCalendar();
+  });
+  $('#addEvent').addEventListener('click', () => openEvent(null, ui.calDay || todayISO()));
+  $('#addEventDay').addEventListener('click', () => openEvent(null, ui.dayDetail));
+  $('#closeDay').addEventListener('click', closeDay);
+
+  // день из календаря
+  $('#dayDetail').addEventListener('click', e => {
+    const evRow = e.target.closest('.ev-row');
+    if(evRow){ openEvent(evRow.dataset.evid); return; }
+    const row = e.target.closest('.task');
+    if(!row) return;
+    const id = row.dataset.id;
+    if(e.target.closest('[data-act="toggle"]')){
+      const t = state.tasks.find(x => x.id === id);
+      if(t){ setTaskDoneOn(t, ui.dayDetail, !taskDoneOn(t, ui.dayDetail)); save(); renderDayDetail(ui.dayDetail); }
+      return;
+    }
+    openTask(id);
+  });
+
+  // карточка события
+  $('#cancelEvent').addEventListener('click', closeEvent);
+  $('#saveEvent').addEventListener('click', commitEvent);
+  $('#deleteEvent').addEventListener('click', () => {
+    state.events = state.events.filter(x => x.id !== ui.editingEvent);
+    save(); closeEvent(); toast('Событие удалено');
+  });
+  $('#evTrack').addEventListener('click', e => {
+    const b = e.target.closest('button'); if(!b) return;
+    setSeg('#evTrack', b.dataset.t);
+  });
+  $('#evRepeat').addEventListener('click', e => {
+    const b = e.target.closest('button'); if(!b) return;
+    setSeg('#evRepeat', b.dataset.r);
+  });
+
   // карточка
   $('#tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if(b) setTab(b.dataset.tab); });
   $('#cancelTask').addEventListener('click', closeTask);
-  $('#overlay').addEventListener('click', () => { closeTask(); closeMenu(); });
+  $('#overlay').addEventListener('click', () => { closeTask(); closeEvent(); closeDay(); closeMenu(); });
   $('#saveTask').addEventListener('click', commitTask);
   $('#deleteTask').addEventListener('click', () => {
     state.tasks = state.tasks.filter(x => x.id !== ui.editing);

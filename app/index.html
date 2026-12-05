@@ -171,6 +171,15 @@ main{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch;
 .nb-line.plain::before{display:none;}
 .nb-line.plain{padding-left:2px;}
 
+/* ── покупки ── */
+.shop-add{display:flex; gap:8px; align-items:center; margin:4px 0 10px;}
+.shop-add input{flex:1; min-width:0; border:0; background:var(--card); border-radius:10px; padding:10px 12px; font:inherit; font-size:15px; color:var(--text); outline:none;}
+.shop-item{display:flex; align-items:center; gap:10px; background:var(--card); border-radius:10px; padding:10px 14px; margin-bottom:4px;}
+.shop-item .n{flex:1; min-width:0; font-size:15px; word-break:break-word;}
+.shop-item.done .n{color:#a9a9b0; text-decoration:line-through;}
+.shop-clear{margin:12px 0 4px; text-align:center;}
+.shop-clear button{border:0; background:none; color:#ff3b30; font:inherit; font-size:14px; cursor:pointer;}
+
 /* ── вкладки ── */
 .tabs{position:absolute; left:0; right:0; bottom:0; display:flex;
   background:color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter:blur(18px);
@@ -289,7 +298,12 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
       <div id="noteList"></div>
     </section>
     <section id="view-shopping" hidden>
-      <div class="empty">Список покупок появится в следующем этапе.</div>
+      <form class="shop-add" id="shopForm">
+        <input id="shopName" placeholder="Что купить…" autocomplete="off">
+        <button class="compose" type="submit">+</button>
+      </form>
+      <div id="shopList"></div>
+      <div class="shop-clear"><button id="clearBought">Очистить купленное</button></div>
     </section>
   </main>
 
@@ -831,6 +845,20 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
     renderNotePreview();
   }
 
+  // ─────────── покупки ───────────
+  function renderShopping(){
+    const list = state.purchases.slice().sort((a,b) => (a.order||0) - (b.order||0));
+    let html = '';
+    list.forEach(function(p){
+      html += '<div class="shop-item' + (p.done ? ' done' : '') + '" data-id="' + p.id + '">' +
+        '<button class="cb' + (p.done ? ' on' : '') + '" data-act="toggle"></button>' +
+        '<span class="n">' + escapeHtml(p.name) + '</span></div>';
+    });
+    if(!list.length) html = '<div class="empty">Список пуст. Добавьте товар сверху.</div>';
+    $('#shopList').innerHTML = html;
+    $('#clearBought').hidden = !list.some(p => p.done);
+  }
+
   // ─────────── календарь ───────────
   const FLAG_SVG = '<span class="cflag"><svg viewBox="0 0 24 24"><path class="pole" d="M7 3v18"/><path class="body" d="M7 4h10.5l-2.8 4.4 2.8 4.4H7z"/></svg></span>';
   function renderCalendar(){
@@ -903,6 +931,7 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
     if(tab === 'general') renderGeneral();
     if(tab === 'calendar') renderCalendar();
     if(tab === 'notes') renderNotes();
+    if(tab === 'shopping') renderShopping();
     $('main').scrollTop = 0;
   }
 
@@ -1267,6 +1296,29 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
     lines[idx] = lines[idx].startsWith('[x] ') ? '[ ] ' + lines[idx].slice(4) : '[x] ' + lines[idx].slice(4);
     ta.value = lines.join('\n');
     renderNotePreview();
+  });
+
+  // покупки
+  $('#shopForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = $('#shopName').value.trim();
+    if(!name) return;
+    const maxOrder = state.purchases.reduce((mx, p) => Math.max(mx, p.order || 0), 0);
+    state.purchases.push({ id: uid(), name: name, done: false, order: maxOrder + 1 });
+    $('#shopName').value = '';
+    save(); renderShopping();
+  });
+  $('#shopList').addEventListener('click', e => {
+    const row = e.target.closest('.shop-item');
+    if(!row) return;
+    if(e.target.closest('[data-act="toggle"]')){
+      const p = state.purchases.find(x => x.id === row.dataset.id);
+      if(p){ p.done = !p.done; save(); renderShopping(); }
+    }
+  });
+  $('#clearBought').addEventListener('click', () => {
+    state.purchases = state.purchases.filter(p => !p.done);
+    save(); renderShopping(); toast('Купленное очищено');
   });
 
   // календарь

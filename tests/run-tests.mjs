@@ -449,6 +449,60 @@ const tests = [
       finish('удаление работает');`
   },
   {
+    name: 'покупки: список из демо-данных',
+    js: `
+      ${seed}
+      q('#tabs .tab[data-tab="shopping"]').click();
+      eq(qa('#shopList .shop-item').length, 5, 'пять товаров');
+      eq(qa('#shopList .shop-item.done').length, 2, 'два куплено');
+      finish('список загружен');`
+  },
+  {
+    name: 'покупки: быстрое добавление',
+    js: `
+      q('#tabs .tab[data-tab="shopping"]').click();
+      q('#shopName').value = 'Молоко';
+      q('#shopForm .compose').click();
+      eq(qa('#shopList .shop-item').length, 1, 'товар добавлен');
+      eq(qa('#shopList .shop-item .n')[0].textContent, 'Молоко', 'название верное');
+      eq(q('#shopName').value, '', 'поле очищено');
+      finish('добавление работает');`
+  },
+  {
+    name: 'покупки: чекбокс «куплено»',
+    js: `
+      ${seed}
+      q('#tabs .tab[data-tab="shopping"]').click();
+      var eggs = qa('#shopList .shop-item').find(function(r){ return r.querySelector('.n').textContent === 'Яйца'; });
+      eggs.querySelector('[data-act="toggle"]').click();
+      var eggs2 = qa('#shopList .shop-item').find(function(r){ return r.querySelector('.n').textContent === 'Яйца'; });
+      assert(eggs2.classList.contains('done'), 'отмечен купленным');
+      assert(!q('#clearBought').hidden, 'кнопка очистки видна');
+      eggs2.querySelector('[data-act="toggle"]').click();
+      var eggs3 = qa('#shopList .shop-item').find(function(r){ return r.querySelector('.n').textContent === 'Яйца'; });
+      assert(!eggs3.classList.contains('done'), 'отметка снята');
+      finish('чекбокс работает');`
+  },
+  {
+    name: 'покупки: очистить купленное',
+    js: `
+      ${seed}
+      q('#tabs .tab[data-tab="shopping"]').click();
+      q('#clearBought').click();
+      eq(qa('#shopList .shop-item').length, 3, 'осталось три товара');
+      eq(qa('#shopList .shop-item.done').length, 0, 'купленных нет');
+      finish('очистка работает');`
+  },
+  {
+    name: 'покупки: пустое не добавляется',
+    js: `
+      q('#tabs .tab[data-tab="shopping"]').click();
+      q('#shopName').value = '   ';
+      q('#shopForm .compose').click();
+      eq(qa('#shopList .shop-item').length, 0, 'ничего не добавлено');
+      finish('пустое игнорируется');`
+  },
+  {
     name: 'данные переживают перезагрузку',
     steps: [
       `

@@ -38,6 +38,7 @@ window.addEventListener('load', function(){
       var qa = function(s){ return Array.from(document.querySelectorAll(s)); };
       var isoOf = function(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
       var rowByTitle = function(t){ return qa('#dayList .task').find(function(r){ return r.querySelector('.title').textContent === t; }); };
+      var rowIn = function(sel, t){ return qa(sel + ' .task').find(function(r){ return r.querySelector('.title').textContent === t; }); };
       ${body}
     }catch(e){
       document.title = 'RESULT:' + encodeURIComponent(JSON.stringify({pass:false, info:String(e && e.message || e)}));
@@ -211,6 +212,53 @@ const tests = [
       q('#saveTask').click();
       assert(rowByTitle('Ежедневная привычка'), 'повторяющаяся задача видна сегодня');
       finish('повтор без дня получил сегодняшний якорь');`
+  },
+  {
+    name: 'общие: задачи без даты сгруппированы',
+    js: `
+      ${seed}
+      q('#tabs .tab[data-tab="general"]').click();
+      eq(qa('#generalList .group-head .name').map(function(n){return n.textContent;}).join(','), 'Работа,Быт,Здоровье', 'три группы');
+      assert(rowIn('#generalList', 'Обновить резюме'), 'резюме в Общих');
+      assert(rowIn('#generalList', 'Купить витамин D'), 'витамин D в Общих');
+      finish('группы и задачи без даты видны');`
+  },
+  {
+    name: 'общие: «→ сегодня» переносит на сегодня',
+    js: `
+      ${seed}
+      q('#tabs .tab[data-tab="general"]').click();
+      var t = rowIn('#generalList', 'Разобрать почту');
+      t.querySelector('[data-jumpw]').click();
+      assert(!rowIn('#generalList', 'Разобрать почту'), 'исчезла из Общих');
+      q('#tabs .tab[data-tab="day"]').click();
+      assert(rowByTitle('Разобрать почту'), 'появилась на сегодня');
+      finish('перенос на сегодня работает');`
+  },
+  {
+    name: 'общие: + создаёт задачу без даты',
+    js: `
+      q('#tabs .tab[data-tab="general"]').click();
+      qa('#generalList .group')[0].querySelector('.plus').click();
+      q('#fTitle').value = 'Задача на потом';
+      q('#saveTask').click();
+      assert(rowIn('#generalList', 'Задача на потом'), 'осталась в Общих');
+      q('#tabs .tab[data-tab="day"]').click();
+      assert(!rowByTitle('Задача на потом'), 'на сегодня не появилась');
+      finish('задача без даты создаётся в Общих');`
+  },
+  {
+    name: 'карточка: чип «В общие» переносит задачу',
+    js: `
+      ${seed}
+      var r = rowByTitle('Проверить пул задач');
+      r.querySelector('.t').click();
+      qa('#fDayChips .chip[data-d="general"]')[0].click();
+      q('#saveTask').click();
+      assert(!rowByTitle('Проверить пул задач'), 'исчезла с сегодня');
+      q('#tabs .tab[data-tab="general"]').click();
+      assert(rowIn('#generalList', 'Проверить пул задач'), 'появилась в Общих');
+      finish('чип «В общие» работает');`
   },
   {
     name: 'данные переживают перезагрузку',

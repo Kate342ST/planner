@@ -105,6 +105,12 @@ main{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch;
 .empty{text-align:center; color:var(--muted); font-size:14px; line-height:1.6; padding:40px 20px;
   border:1px dashed var(--line); border-radius:var(--radius);}
 
+/* ── общие ── */
+.g-head{padding:10px 16px 2px; text-align:center;}
+.g-head b{font-size:17px; font-weight:650;}
+.g-head span{display:block; font-size:12px; color:var(--muted); margin-top:1px;}
+.jump-w{border:0; background:none; color:var(--accent); font:inherit; font-size:12px; cursor:pointer; flex:none; padding:2px 0; white-space:nowrap;}
+
 /* ── вкладки ── */
 .tabs{position:absolute; left:0; right:0; bottom:0; display:flex;
   background:color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter:blur(18px);
@@ -194,7 +200,8 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
 
     <!-- ═══ ОСТАЛЬНЫЕ (заглушки до следующих этапов) ═══ -->
     <section id="view-general" hidden>
-      <div class="empty">Раздел «Общие» появится в следующем этапе.</div>
+      <div class="g-head"><b>Общие задачи</b><span>без даты</span></div>
+      <div id="generalList"></div>
     </section>
     <section id="view-calendar" hidden>
       <div class="empty">Календарь появится в следующем этапе.</div>
@@ -248,9 +255,9 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
   <div class="field">
     <label>День</label>
     <div class="chips" id="fDayChips">
-      <button data-d="today">Сегодня</button>
-      <button data-d="tomorrow">Завтра</button>
-      <button data-d="general">В общие</button>
+      <button class="chip" data-d="today">Сегодня</button>
+      <button class="chip" data-d="tomorrow">Завтра</button>
+      <button class="chip" data-d="general">В общие</button>
     </div>
     <div class="row" style="margin-top:6px"><input type="date" id="fDay"></div>
   </div>
@@ -491,6 +498,35 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
     return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   }
 
+  // ─────────── общие (задачи без даты) ───────────
+  function renderGeneral(){
+    const tracks = [
+      { id:'work', name:'Работа' },
+      { id:'home', name:'Быт' },
+      { id:'health', name:'Здоровье' }
+    ];
+    const all = state.tasks.filter(t => t.day === '');
+    let html = '';
+    tracks.forEach(function(tr){
+      const list = all.filter(t => t.track === tr.id).sort((a,b)=>(a.order||0)-(b.order||0));
+      html += `<section class="group">
+        <div class="group-head"><span class="dot ${tr.id}"></span><span class="name">${tr.name}</span>
+          <span class="count">${list.length}</span>
+          <button class="plus" data-track="${tr.id}">+</button></div>
+        ${list.map(generalRow).join('')}
+      </section>`;
+    });
+    $('#generalList').innerHTML = html;
+  }
+  function generalRow(t){
+    const done = !!t.done;
+    return `<div class="task p-${t.importance} ${done?'done':''}" data-id="${t.id}">
+      <button class="cb ${done?'on':''}" data-act="toggle"></button>
+      <div class="t"><div class="title">${escapeHtml(t.title)}</div></div>
+      <button class="jump-w" data-jumpw="${t.id}">→ сегодня</button>
+    </div>`;
+  }
+
   // ─────────── вкладки ───────────
   function setTab(tab){
     ui.tab = tab;
@@ -498,6 +534,7 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
     ['day','general','calendar','notes','shopping'].forEach(t => { $('#view-'+t).hidden = t !== tab; });
     $('#title').textContent = {day:'Сегодня',general:'Общие',calendar:'Календарь',notes:'Заметки',shopping:'Покупки'}[tab];
     if(tab === 'day') renderDay();
+    if(tab === 'general') renderGeneral();
     $('main').scrollTop = 0;
   }
 
@@ -545,7 +582,7 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
     ui.editing = null;
     $('#overlay').hidden = true;
     $('#taskSheet').hidden = true;
-    renderDay();
+    if(ui.tab === 'day') renderDay(); else if(ui.tab === 'general') renderGeneral();
   }
   function setSeg(sel, val){
     $$(sel + ' button').forEach(b => b.classList.toggle('on', b.dataset.t === val || b.dataset.i === val || b.dataset.r === val));
@@ -722,6 +759,24 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
     openTask(null, { track: plus.dataset.track, day: ui.day });
   });
 
+  $('#generalList').addEventListener('click', e => {
+    const plus = e.target.closest('.plus');
+    if(plus){ openTask(null, { track: plus.dataset.track, day: '' }); return; }
+    const row = e.target.closest('.task'); if(!row) return;
+    const id = row.dataset.id;
+    if(e.target.closest('[data-act="toggle"]')){
+      const t = state.tasks.find(x => x.id === id);
+      if(t){ t.done = !t.done; save(); renderGeneral(); }
+      return;
+    }
+    if(e.target.closest('[data-jumpw]')){
+      const t = state.tasks.find(x => x.id === id);
+      if(t){ t.day = todayISO(); t.done = false; save(); renderGeneral(); toast('Перенесено на сегодня'); }
+      return;
+    }
+    openTask(id);
+  });
+
   $('#reorderPop').addEventListener('click', e => {
     const b = e.target.closest('[data-move]'); if(!b) return;
     reorderTask(ui.reorderId, b.dataset.move === 'up' ? -1 : 1);
@@ -737,7 +792,7 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
   $('#saveTask').addEventListener('click', commitTask);
   $('#deleteTask').addEventListener('click', () => {
     state.tasks = state.tasks.filter(x => x.id !== ui.editing);
-    save(); closeTask(); renderDay(); toast('Задача удалена');
+    save(); closeTask(); toast('Задача удалена');
   });
 
   $('#fTrack').addEventListener('click', e => {

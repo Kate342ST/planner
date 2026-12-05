@@ -475,11 +475,11 @@ body.view-shopping .shopping-screen{display:flex;}
     <button class="add-ev">+</button>
   </div>
 
-  <div class="chips-row">
-    <button class="chip on">Все</button>
-    <button class="chip">Быт</button>
-    <button class="chip">Работа</button>
-    <button class="chip">Здоровье</button>
+  <div class="chips-row" id="calFilters">
+    <button class="chip on" data-f="all">Все</button>
+    <button class="chip" data-f="home">Быт</button>
+    <button class="chip" data-f="work">Работа</button>
+    <button class="chip" data-f="health">Здоровье</button>
   </div>
 
   <div class="wd"><span>пн</span><span>вт</span><span>ср</span><span>чт</span><span>пт</span><span>сб</span><span>вс</span></div>
@@ -764,21 +764,28 @@ body.view-shopping .shopping-screen{display:flex;}
     if(el){ show(el.getAttribute('data-nav')); }
   });
 
+  let calFilter = 'all';
+  document.getElementById('calFilters').addEventListener('click', function(e){
+    const b = e.target.closest('.chip'); if(!b) return;
+    calFilter = b.getAttribute('data-f') || 'all';
+    buildCalendar();
+  });
+
   buildCalendar();
   show(location.hash.slice(1));
 
   function buildCalendar(){
     const grid = document.getElementById('calGrid');
     if(!grid) return;
-    // [день, начало, конец(пусто=без конца), название, цвет]
+    // [день, начало, конец(пусто=без конца), название, цвет, трек]
     const events = [
-      [3,'16:00','','Звонок','c-blue'],
-      [8,'12:30','13:30','Стоматолог','c-teal'],
-      [14,'13:00','15:00','ДР Сергея','c-pink'],
-      [16,'09:00','','Критические дни','c-teal'],
-      [21,'14:00','','Врач','c-purple'],
-      [28,'11:00','12:30','Завтрак с Аней','c-green'],
-      [28,'19:00','','Ужин с друзьями','c-purple']
+      [3,'16:00','','Звонок','c-blue','work'],
+      [8,'12:30','13:30','Стоматолог','c-teal','health'],
+      [14,'13:00','15:00','ДР Сергея','c-pink','home'],
+      [16,'09:00','','Критические дни','c-teal','health'],
+      [21,'14:00','','Врач','c-purple','health'],
+      [28,'11:00','12:30','Завтрак с Аней','c-green','home'],
+      [28,'19:00','','Ужин с друзьями','c-purple','home']
     ];
     // задачи-точки: попадают только с флагом «показывать в календаре»
     const tasks = {
@@ -794,14 +801,14 @@ body.view-shopping .shopping-screen{display:flex;}
       const cls = ['dc'];
       if (d === 28) cls.push('today', 'sel');
 
-      const evs = events.filter(function(e){ return e[0] === d; });
+      const evs = events.filter(function(e){ return e[0] === d && (calFilter === 'all' || e[5] === calFilter); });
       const chips = evs.slice(0, 2).map(function(e){
         const time = e[2] ? e[1] + '–' + e[2] : e[1];
         return '<div class="cev ' + e[4] + '" data-nav="event"><div class="t">' + time + '</div><div class="n">' + e[3] + '</div></div>';
       }).join('');
       const more = evs.length > 2 ? '<div class="more">+' + (evs.length - 2) + '</div>' : '';
 
-      const ts = tasks[d] || [];
+      const ts = (tasks[d] || []).filter(function(t){ return calFilter === 'all' || t === calFilter; });
       const dots = ts.slice(0, 4).map(function(t){ return '<i class="' + t + '"></i>'; }).join('') +
                    (ts.length > 4 ? '<span class="cnt">+' + (ts.length - 4) + '</span>' : '');
 

@@ -3,3 +3,6 @@ planer-app.zip
 
 # macOS
 .DS_Store
+
+# временные скриншоты для просмотра
+/сегодня.png

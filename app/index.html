@@ -158,6 +158,9 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
   font-size:15px; line-height:1.45; min-height:88px; resize:none; outline:none; color:var(--text);}
 .del{margin:20px 0 4px; text-align:center;}
 .del button{border:0; background:none; color:#ff3b30; font:inherit; font-size:15px; cursor:pointer;}
+.menu-item{display:block; width:100%; text-align:left; border:0; background:var(--card);
+  color:var(--text); font:inherit; font-size:16px; padding:15px 16px; cursor:pointer; border-radius:12px; margin-bottom:8px;}
+.menu-item small{display:block; color:var(--muted); font-size:12px; margin-top:2px;}
 
 /* ── тост ── */
 .toast{position:fixed; left:50%; bottom:calc(90px + env(safe-area-inset-bottom)); transform:translate(-50%,12px);
@@ -287,6 +290,19 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
   </div>
 
   <div class="del"><button id="deleteTask">Удалить задачу</button></div>
+</div>
+
+<!-- меню -->
+<div class="sheet" id="menuSheet" hidden>
+  <div class="grabber"></div>
+  <h2 style="margin:0 0 14px; font-size:18px;">Данные</h2>
+  <button class="menu-item" id="seedDemo">Загрузить демо-данные
+    <small>Пример задач, событий и списков для проверки</small>
+  </button>
+  <button class="menu-item" id="clearAll">Очистить данные
+    <small>Удалить всё и начать с чистого листа</small>
+  </button>
+  <button class="menu-item" id="closeMenu">Закрыть</button>
 </div>
 
 <!-- меню перестановки -->
@@ -572,6 +588,63 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
   }
   function hideReorder(){ $('#reorderPop').hidden = true; ui.reorderId = null; }
 
+  // ─────────── меню и демо-данные ───────────
+  function openMenu(){ $('#menuSheet').hidden = false; $('#overlay').hidden = false; }
+  function closeMenu(){ $('#menuSheet').hidden = true; $('#overlay').hidden = true; }
+  function seedDemo(){
+    const d = off => isoOf(addDays(new Date(), off));
+    const mk = (title, track, importance, day, o) => Object.assign({
+      id: uid(), title, track, importance, day,
+      time:'', deadline:'', note:'', repeat:'none', inCalendar:false, done:false, order:0
+    }, o||{});
+    state.tasks = [
+      mk('Сдать отчёт по кварталу','work','urgent',d(0),{time:'11:00',deadline:d(0)+'T18:00',order:0}),
+      mk('Созвон с подрядчиком','work','important',d(0),{time:'14:30',order:1}),
+      mk('Проверить пул задач','work','normal',d(0),{order:2}),
+      mk('Планёрка с командой','work','normal',d(0),{time:'10:00',done:true,order:3}),
+      mk('Забрать посылку','home','important',d(0),{time:'18:00',order:0}),
+      mk('Купить продукты','home','normal',d(0),{order:1}),
+      mk('Вынести мусор','home','normal',d(0),{done:true,order:2}),
+      mk('Сделать зарядку','health','normal',d(0),{time:'08:00',done:true,order:0}),
+      mk('Принять витамины','health','important',d(0),{time:'09:00',repeat:'day',order:1}),
+      mk('Подготовить план на декабрь','work','normal',d(1),{order:4}),
+      mk('Сходить в спортзал','health','normal',d(1),{time:'19:00',order:2}),
+      mk('Оплатить страховку','home','urgent',d(-3),{deadline:d(-1)+'T12:00',order:3}),
+      mk('Записаться к стоматологу','health','normal',d(-2),{order:3}),
+      mk('Отправить договор','work','important',d(-1),{deadline:d(-1)+'T17:00',order:5}),
+      mk('Обновить резюме','work','important','',{order:0}),
+      mk('Разобрать почту','work','normal','',{order:1}),
+      mk('Записаться на техосмотр','home','normal','',{order:2}),
+      mk('Купить витамин D','health','normal','',{order:3})
+    ];
+    state.events = [
+      {id:uid(),title:'Стоматолог',day:d(3),time:'12:30',end:'13:30',track:'health',note:'Кабинет 4',repeat:'none'},
+      {id:uid(),title:'ДР Сергея',day:d(5),time:'13:00',end:'15:00',track:'home',note:'',repeat:'none'},
+      {id:uid(),title:'Звонок с инвестором',day:d(1),time:'16:00',end:'',track:'work',note:'',repeat:'none'},
+      {id:uid(),title:'Критические дни',day:d(2),time:'',end:'',track:'health',note:'',repeat:'month'}
+    ];
+    state.notes = [
+      {id:uid(),title:'Список на выходные',text:'Купить продукты, позвонить маме, забронировать стол',createdAt:Date.now()},
+      {id:uid(),title:'Идеи для проекта',text:'Обсудить макет, подобрать цвета',createdAt:Date.now()-86400000}
+    ];
+    state.purchases = [
+      {id:uid(),name:'Молоко',done:true,order:0},
+      {id:uid(),name:'Хлеб',done:true,order:1},
+      {id:uid(),name:'Яйца',done:false,order:2},
+      {id:uid(),name:'Овощи',done:false,order:3},
+      {id:uid(),name:'Кофе',done:false,order:4}
+    ];
+    save(); renderDay(); closeMenu(); toast('Демо-данные загружены');
+  }
+  function clearAll(){
+    state.tasks=[]; state.events=[]; state.notes=[]; state.purchases=[];
+    state.meta.lastBackup=null;
+    save(); renderDay(); closeMenu(); toast('Данные очищены');
+  }
+  $('#seedDemo').addEventListener('click', seedDemo);
+  $('#clearAll').addEventListener('click', clearAll);
+  $('#closeMenu').addEventListener('click', closeMenu);
+
   // ─────────── события ───────────
   $('#dayStrip').addEventListener('click', e => {
     const b = e.target.closest('.d'); if(!b) return;
@@ -623,7 +696,7 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
   // карточка
   $('#tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if(b) setTab(b.dataset.tab); });
   $('#cancelTask').addEventListener('click', closeTask);
-  $('#overlay').addEventListener('click', closeTask);
+  $('#overlay').addEventListener('click', () => { closeTask(); closeMenu(); });
   $('#saveTask').addEventListener('click', commitTask);
   $('#deleteTask').addEventListener('click', () => {
     state.tasks = state.tasks.filter(x => x.id !== ui.editing);
@@ -657,7 +730,7 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
   });
   $('#fDay').addEventListener('change', e => syncDayChips(e.target.value));
   $('#fCalendar').addEventListener('click', e => e.currentTarget.classList.toggle('on'));
-  $('#menuBtn').addEventListener('click', () => toast('Бэкап и экспорт появятся в этапе 5'));
+  $('#menuBtn').addEventListener('click', openMenu);
 
   // старт
   load();

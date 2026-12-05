@@ -571,6 +571,25 @@ const tests = [
       finish('без данных ничего не скачивается');`
   },
   {
+    name: 'бэкап: напоминает, если прошло 4 дня',
+    pre: `
+      localStorage.setItem('planer.v3', JSON.stringify({tasks:[{id:'t1',title:'Старая задача',track:'work',importance:'normal',day:new Date().toISOString().slice(0,10),time:'',deadline:'',note:'',repeat:'none',inCalendar:false,done:false,order:0}],events:[],notes:[],purchases:[],meta:{lastBackup: Date.now() - 4*86400000}}));
+    `,
+    js: `
+      assert(!q('#backupBanner').hidden, 'баннер появился');
+      assert(q('#backupBannerText').textContent.indexOf('4 дн') >= 0, 'текст показывает 4 дня');
+      finish('напоминание после 3 дней работает');`
+  },
+  {
+    name: 'бэкап: не напоминает, если прошёл 1 день',
+    pre: `
+      localStorage.setItem('planer.v3', JSON.stringify({tasks:[{id:'t2',title:'Свежая задача',track:'work',importance:'normal',day:new Date().toISOString().slice(0,10),time:'',deadline:'',note:'',repeat:'none',inCalendar:false,done:false,order:0}],events:[],notes:[],purchases:[],meta:{lastBackup: Date.now() - 1*86400000}}));
+    `,
+    js: `
+      assert(q('#backupBanner').hidden, 'баннер не показывается');
+      finish('свежая копия не напоминает');`
+  },
+  {
     name: 'данные переживают перезагрузку',
     steps: [
       `
@@ -585,8 +604,10 @@ const tests = [
   }
 ];
 
-function runStep(dir, js) {
-  const html = readFileSync(APP, 'utf-8').replace('</body>', wrap(js));
+function runStep(dir, js, pre) {
+  let html = readFileSync(APP, 'utf-8');
+  if (pre) html = html.replace('<body>', '<body><script>' + pre + '<\/script>');
+  html = html.replace('</body>', wrap(js));
   writeFileSync(path.join(dir, 'index.html'), html);
   const args = [
     '--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage',
@@ -615,7 +636,7 @@ for (const test of tests) {
   const steps = test.steps || [test.js];
   let result = { pass: true, info: '' };
   for (const js of steps) {
-    result = runStep(dir, js);
+    result = runStep(dir, js, test.pre);
     if (!result.pass) break;
   }
   rmSync(dir, { recursive: true, force: true });

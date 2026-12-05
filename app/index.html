@@ -1244,7 +1244,7 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
       text = 'Резервной копии ещё не было. Сохраните, чтобы не потерять данные.';
     } else {
       const days = Math.floor((Date.now() - last) / 86400000);
-      if(days < 7) return;
+      if(days < 3) return;
       text = 'Пора сохранить копию — последняя была ' + days + ' дн. назад';
     }
     $('#backupBannerText').textContent = text;

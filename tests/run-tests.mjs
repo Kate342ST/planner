@@ -39,6 +39,7 @@ window.addEventListener('load', function(){
       var isoOf = function(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
       var rowByTitle = function(t){ return qa('#dayList .task').find(function(r){ return r.querySelector('.title').textContent === t; }); };
       var rowIn = function(sel, t){ return qa(sel + ' .task').find(function(r){ return r.querySelector('.title').textContent === t; }); };
+      var later = function(fn, ms){ setTimeout(function(){ try{ fn(); }catch(e){ document.title = 'RESULT:' + encodeURIComponent(JSON.stringify({pass:false, info:String(e && e.message || e)})); } }, ms || 200); };
       ${body}
     }catch(e){
       document.title = 'RESULT:' + encodeURIComponent(JSON.stringify({pass:false, info:String(e && e.message || e)}));
@@ -501,6 +502,73 @@ const tests = [
       q('#shopForm .compose').click();
       eq(qa('#shopList .shop-item').length, 0, 'ничего не добавлено');
       finish('пустое игнорируется');`
+  },
+  {
+    name: 'бэкап: баннер появляется, если копии не было',
+    js: `
+      ${seed}
+      assert(!q('#backupBanner').hidden, 'баннер появился');
+      q('#backupBannerClose').click();
+      assert(q('#backupBanner').hidden, 'баннер закрывается');
+      finish('баннер работает');`
+  },
+  {
+    name: 'бэкап: сохранение гасит баннер надолго',
+    steps: [
+      `
+      ${seed}
+      assert(!q('#backupBanner').hidden, 'баннер виден');
+      q('#backupBannerSave').click();
+      assert(q('#backupBanner').hidden, 'баннер скрылся после сохранения');
+      finish('копия сохранена');`,
+      `
+      assert(q('#backupBanner').hidden, 'после перезагрузки баннер не показывается');
+      finish('последняя копия запомнилась');`
+    ]
+  },
+  {
+    name: 'бэкап: импорт восстанавливает данные',
+    js: `
+      ${seed}
+      q('#menuBtn').click(); q('#clearAll').click();
+      assert(!rowByTitle('Сдать отчёт по кварталу'), 'данные очищены');
+      var json = JSON.stringify({tasks:[{id:'b1',title:'Из бэкапа',track:'work',importance:'urgent',day:isoOf(new Date()),time:'',deadline:'',note:'',repeat:'none',inCalendar:false,done:false,order:0}],events:[],notes:[],purchases:[]});
+      var dt = new DataTransfer();
+      dt.items.add(new File([json], 'backup.json', {type:'application/json'}));
+      var input = q('#importFile');
+      input.files = dt.files;
+      input.dispatchEvent(new Event('change'));
+      later(function(){
+        assert(rowByTitle('Из бэкапа'), 'задача из бэкапа появилась');
+        finish('импорт работает');
+      }, 400);`
+  },
+  {
+    name: 'ics: экспорт содержит события и напоминания',
+    js: `
+      ${seed}
+      URL.createObjectURL = function(blob){ window.__ics = blob; return 'blob:mock'; };
+      q('#menuBtn').click();
+      q('#toCalendar').click();
+      later(function(){
+        window.__ics.text().then(function(t){
+          assert(t.indexOf('BEGIN:VCALENDAR') === 0, 'VCALENDAR есть');
+          assert(t.indexOf('Стоматолог') >= 0, 'событие экспортировано');
+          assert(t.indexOf('Критические дни') >= 0, 'критические дни экспортированы');
+          assert(t.indexOf('RRULE:FREQ=MONTHLY') >= 0, 'повтор месяца в RRULE');
+          assert(t.indexOf('TRIGGER:-PT15M') >= 0, 'напоминание за 15 минут');
+          finish('ics корректен');
+        }).catch(function(e){ document.title = 'RESULT:' + encodeURIComponent(JSON.stringify({pass:false, info:String(e && e.message || e)})); });
+      }, 300);`
+  },
+  {
+    name: 'ics: без данных файл не создаётся',
+    js: `
+      URL.createObjectURL = function(blob){ window.__ics = blob; return 'blob:mock'; };
+      q('#menuBtn').click();
+      q('#toCalendar').click();
+      assert(!window.__ics, 'файл не создан без данных');
+      finish('без данных ничего не скачивается');`
   },
   {
     name: 'данные переживают перезагрузку',

@@ -237,6 +237,13 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
   color:var(--text); font:inherit; font-size:16px; padding:15px 16px; cursor:pointer; border-radius:12px; margin-bottom:8px;}
 .menu-item small{display:block; color:var(--muted); font-size:12px; margin-top:2px;}
 
+/* ── напоминание о бэкапе ── */
+.backup-banner{position:absolute; top:0; left:0; right:0; z-index:15; display:flex; align-items:center; gap:8px;
+  background:#fff3d6; color:#5d4a00; padding:calc(10px + env(safe-area-inset-top)) 12px 10px; font-size:13.5px; line-height:1.3;}
+.backup-banner span{flex:1; min-width:0;}
+.backup-banner button{border:0; background:#ffcc66; color:#3a2f00; border-radius:999px; padding:7px 12px; font:inherit; font-size:13px; cursor:pointer; white-space:nowrap;}
+.backup-banner .x{border:0; background:none; color:#8a7a3a; font-size:18px; padding:2px 6px; cursor:pointer;}
+
 /* ── тост ── */
 .toast{position:fixed; left:50%; bottom:calc(90px + env(safe-area-inset-bottom)); transform:translate(-50%,12px);
   background:#1c1c1e; color:#fff; padding:10px 18px; border-radius:999px; font-size:14px; z-index:40;
@@ -247,6 +254,11 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
 <body>
 
 <div class="app">
+  <div class="backup-banner" id="backupBanner" hidden>
+    <span id="backupBannerText">Пора сохранить копию</span>
+    <button id="backupBannerSave">Сохранить копию</button>
+    <button class="x" id="backupBannerClose">×</button>
+  </div>
   <header class="topbar">
     <div>
       <h1 id="title">Сегодня</h1>
@@ -396,6 +408,15 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
 <div class="sheet" id="menuSheet" hidden>
   <div class="grabber"></div>
   <h2 style="margin:0 0 14px; font-size:18px;">Данные</h2>
+  <button class="menu-item" id="toCalendar">В Календарь iPhone
+    <small>Скачать .ics — напоминания за 15 минут</small>
+  </button>
+  <button class="menu-item" id="exportJson">Сохранить копию
+    <small>Файл со всеми данными</small>
+  </button>
+  <button class="menu-item" id="importJson">Загрузить копию
+    <small>Восстановить из файла</small>
+  </button>
   <button class="menu-item" id="seedDemo">Загрузить демо-данные
     <small>Пример задач, событий и списков для проверки</small>
   </button>
@@ -404,6 +425,8 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
   </button>
   <button class="menu-item" id="closeMenu">Закрыть</button>
 </div>
+
+<input type="file" id="importFile" accept=".json,application/json" hidden>
 
 <!-- день из календаря -->
 <div class="sheet" id="daySheet" hidden>
@@ -1192,16 +1215,140 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
       {id:uid(),name:'Овощи',done:false,order:3},
       {id:uid(),name:'Кофе',done:false,order:4}
     ];
-    save(); renderDay(); closeMenu(); toast('Демо-данные загружены');
+    save(); closeMenu(); checkBackupDue(); renderAll(); renderNotes(); renderShopping(); toast('Демо-данные загружены');
   }
   function clearAll(){
     state.tasks=[]; state.events=[]; state.notes=[]; state.purchases=[];
     state.meta.lastBackup=null;
-    save(); renderDay(); closeMenu(); toast('Данные очищены');
+    save(); closeMenu(); hideBackupBanner(); renderAll(); renderNotes(); renderShopping(); toast('Данные очищены');
   }
+
+  // ─────────── данные и напоминания ───────────
+  function download(name, text, type){
+    const blob = new Blob([text], { type: type || 'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  function hasData(){
+    return !!(state.tasks.length || state.events.length || state.notes.length || state.purchases.length);
+  }
+  function checkBackupDue(){
+    if(!hasData()) return;
+    const last = state.meta.lastBackup;
+    let text;
+    if(!last){
+      text = 'Резервной копии ещё не было. Сохраните, чтобы не потерять данные.';
+    } else {
+      const days = Math.floor((Date.now() - last) / 86400000);
+      if(days < 7) return;
+      text = 'Пора сохранить копию — последняя была ' + days + ' дн. назад';
+    }
+    $('#backupBannerText').textContent = text;
+    $('#backupBanner').hidden = false;
+  }
+  function hideBackupBanner(){ $('#backupBanner').hidden = true; }
+  function exportBackup(){
+    state.meta.lastBackup = Date.now();
+    save();
+    download('planer-backup.json', JSON.stringify({
+      app: 'planer', version: 3, savedAt: new Date().toISOString(),
+      tasks: state.tasks, events: state.events, notes: state.notes, purchases: state.purchases, meta: state.meta
+    }, null, 2), 'application/json');
+    closeMenu();
+    hideBackupBanner();
+    toast('Копия сохранена');
+  }
+  function icsEscape(s){
+    return String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+  }
+  function icsStamp(){
+    const d = new Date();
+    return d.getUTCFullYear() + pad(d.getUTCMonth()+1) + pad(d.getUTCDate()) + 'T' + pad(d.getUTCHours()) + pad(d.getUTCMinutes()) + pad(d.getUTCSeconds()) + 'Z';
+  }
+  function rruleFor(repeat){
+    if(repeat === 'day') return 'RRULE:FREQ=DAILY';
+    if(repeat === 'weekdays') return 'RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR';
+    if(repeat === 'week') return 'RRULE:FREQ=WEEKLY';
+    if(repeat === 'month') return 'RRULE:FREQ=MONTHLY';
+    return '';
+  }
+  function makeICS(){
+    const L = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Планер//RU','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
+    function addItem(uid, title, day, time, end, repeat, note){
+      if(!day) return;
+      const ymd = day.replace(/-/g,'');
+      L.push('BEGIN:VEVENT');
+      L.push('UID:' + uid + '@planer');
+      L.push('DTSTAMP:' + icsStamp());
+      if(time){
+        const hm = time.replace(':','') + '00';
+        L.push('DTSTART:' + ymd + 'T' + hm);
+        L.push('DTEND:' + ymd + 'T' + (end ? end.replace(':','') + '00' : hm));
+      } else {
+        const next = new Date(dateOf(day).getTime() + 86400000);
+        L.push('DTSTART;VALUE=DATE:' + ymd);
+        L.push('DTEND;VALUE=DATE:' + isoOf(next).replace(/-/g,''));
+      }
+      const r = rruleFor(repeat);
+      if(r) L.push(r);
+      L.push('SUMMARY:' + icsEscape(title));
+      if(note) L.push('DESCRIPTION:' + icsEscape(note));
+      if(time){
+        L.push('BEGIN:VALARM','TRIGGER:-PT15M','ACTION:DISPLAY','DESCRIPTION:' + icsEscape(title),'END:VALARM');
+      }
+      L.push('END:VEVENT');
+    }
+    state.events.forEach(ev => addItem(ev.id, ev.title, ev.day, ev.time, ev.end, ev.repeat, ev.note));
+    state.tasks.forEach(t => {
+      if(!t.inCalendar || !t.day) return;
+      const emoji = t.track === 'work' ? '💼 ' : t.track === 'health' ? '❤️ ' : '🏠 ';
+      addItem(t.id, emoji + t.title, t.day, t.time, '', t.repeat, t.note);
+    });
+    L.push('END:VCALENDAR');
+    return L.join('\r\n');
+  }
+
   $('#seedDemo').addEventListener('click', seedDemo);
   $('#clearAll').addEventListener('click', clearAll);
   $('#closeMenu').addEventListener('click', closeMenu);
+  $('#toCalendar').addEventListener('click', () => {
+    const ics = makeICS();
+    if(ics.indexOf('BEGIN:VEVENT') === -1){ toast('Сначала отметьте задачи «в календаре» или создайте события'); return; }
+    download('planer.ics', ics, 'text/calendar;charset=utf-8');
+    closeMenu();
+    toast('Файл сохранён — откройте его и нажмите «Добавить все»');
+  });
+  $('#exportJson').addEventListener('click', exportBackup);
+  $('#importJson').addEventListener('click', () => { $('#importFile').click(); });
+  $('#importFile').addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0];
+    if(!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try{
+        const p = JSON.parse(r.result);
+        if(!p || typeof p !== 'object') throw new Error('неверный формат');
+        state.tasks = Array.isArray(p.tasks) ? p.tasks : [];
+        state.events = Array.isArray(p.events) ? p.events : [];
+        state.notes = Array.isArray(p.notes) ? p.notes : [];
+        state.purchases = Array.isArray(p.purchases) ? p.purchases : [];
+        state.meta = Object.assign({ lastBackup: null }, p.meta || {});
+        state.meta.lastBackup = Date.now();
+        save();
+        closeMenu();
+        renderAll(); renderNotes(); renderShopping();
+        toast('Данные восстановлены');
+      }catch(err){ toast('Не получилось прочитать файл'); }
+    };
+    r.readAsText(f);
+    e.target.value = '';
+  });
+  $('#backupBannerSave').addEventListener('click', exportBackup);
+  $('#backupBannerClose').addEventListener('click', hideBackupBanner);
 
   // ─────────── события ───────────
   $('#dayStrip').addEventListener('click', e => {
@@ -1418,6 +1565,7 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
   ui.day = todayISO();
   ui.week = new Date();
   setTab('day');
+  checkBackupDue();
 
   if('serviceWorker' in navigator && location.protocol.startsWith('http')){
     navigator.serviceWorker.register('sw.js').catch(() => {});

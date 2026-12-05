@@ -503,16 +503,22 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
 
   // ─────────── карточка задачи ───────────
   function openTask(id, preset){
-    let t = id ? state.tasks.find(x => x.id === id) : null;
-    if(!t){
+    ui.isNew = !id;
+    ui.snapshot = null;
+    let t;
+    if(id){
+      t = state.tasks.find(x => x.id === id);
+      if(!t) return;
+      ui.editing = t.id;
+      ui.snapshot = JSON.parse(JSON.stringify(t));
+    } else {
+      ui.editing = null;
       t = {
         id: uid(), title: '', track: preset ? preset.track : 'work',
         importance: 'normal', day: preset && preset.day !== undefined ? preset.day : ui.day,
         time: '', deadline: '', note: '', repeat: 'none', inCalendar: false, done: false, order: 0
       };
-      state.tasks.push(t);
     }
-    ui.editing = t.id;
     $('#fTitle').value = t.title;
     setSeg('#fTrack', t.track);
     setSeg('#fImportance', t.importance);
@@ -529,12 +535,24 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
     $('#taskSheet').hidden = false;
   }
   function closeTask(){
+    // отмена: вернуть исходные значения существующей задачи
+    if(ui.snapshot){
+      const t = state.tasks.find(x => x.id === ui.editing);
+      if(t) Object.assign(t, ui.snapshot);
+    }
+    ui.snapshot = null;
+    ui.isNew = false;
+    ui.editing = null;
     $('#overlay').hidden = true;
     $('#taskSheet').hidden = true;
-    ui.editing = null;
+    renderDay();
   }
   function setSeg(sel, val){
     $$(sel + ' button').forEach(b => b.classList.toggle('on', b.dataset.t === val || b.dataset.i === val || b.dataset.r === val));
+  }
+  function selectedSeg(sel){
+    const b = $(sel + ' button.on');
+    return b ? (b.dataset.t || b.dataset.i || b.dataset.r || '') : '';
   }
   function syncDayChips(day){
     const t = todayISO(), tm = isoOf(addDays(new Date(),1));
@@ -549,21 +567,40 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
     return d + (tm ? 'T' + tm : 'T23:59');
   }
   function commitTask(){
-    const t = state.tasks.find(x => x.id === ui.editing);
-    if(!t) return;
     const title = $('#fTitle').value.trim();
-    if(!title){ state.tasks = state.tasks.filter(x => x.id !== ui.editing); }
-    else {
-      t.title = title;
+    if(ui.isNew){
+      if(!title){ closeTask(); return; } // пустую новую не создаём
+      const t = {
+        id: uid(), title: title,
+        track: selectedSeg('#fTrack'),
+        importance: selectedSeg('#fImportance'),
+        day: $('#fDay').value,
+        time: $('#fTime').value,
+        deadline: collectDeadline(),
+        note: $('#fNote').value,
+        repeat: selectedSeg('#fRepeat'),
+        inCalendar: $('#fCalendar').classList.contains('on'),
+        done: false, order: 0
+      };
+      if(t.repeat !== 'none' && !t.day) t.day = todayISO(); // повтору нужен день-якорь
+      state.tasks.push(t);
+    } else {
+      const t = state.tasks.find(x => x.id === ui.editing);
+      if(!t){ closeTask(); return; }
+      t.title = title || t.title; // не даём стереть название
+      t.track = selectedSeg('#fTrack');
+      t.importance = selectedSeg('#fImportance');
       t.day = $('#fDay').value;
       t.time = $('#fTime').value;
       t.deadline = collectDeadline();
       t.note = $('#fNote').value;
+      t.repeat = selectedSeg('#fRepeat');
       t.inCalendar = $('#fCalendar').classList.contains('on');
+      if(t.repeat !== 'none' && !t.day) t.day = todayISO();
     }
     save();
+    ui.snapshot = null; // изменения приняты — откат не нужен
     closeTask();
-    renderDay();
   }
 
   function reorderTask(id, dir){
@@ -671,7 +708,7 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
     }
     if(e.target.closest('[data-jump]')){
       const t = state.tasks.find(x => x.id === id);
-      if(t){ t.day = ui.day; t.done = false; save(); renderDay(); toast('Перенесено на сегодня'); }
+      if(t){ t.day = ui.day; t.deadline = ''; t.done = false; save(); renderDay(); toast('Перенесено на сегодня'); }
       return;
     }
     if(e.target.closest('[data-act="reorder"]')){
@@ -706,17 +743,14 @@ textarea{width:100%; border:0; background:var(--card); border-radius:12px; paddi
   $('#fTrack').addEventListener('click', e => {
     const b = e.target.closest('button'); if(!b) return;
     setSeg('#fTrack', b.dataset.t);
-    const t = state.tasks.find(x => x.id === ui.editing); if(t) t.track = b.dataset.t;
   });
   $('#fImportance').addEventListener('click', e => {
     const b = e.target.closest('button'); if(!b) return;
     setSeg('#fImportance', b.dataset.i);
-    const t = state.tasks.find(x => x.id === ui.editing); if(t) t.importance = b.dataset.i;
   });
   $('#fRepeat').addEventListener('click', e => {
     const b = e.target.closest('button'); if(!b) return;
     setSeg('#fRepeat', b.dataset.r);
-    const t = state.tasks.find(x => x.id === ui.editing); if(t) t.repeat = b.dataset.r;
   });
   $('#fDayChips').addEventListener('click', e => {
     const b = e.target.closest('.chip'); if(!b) return;

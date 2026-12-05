@@ -1,0 +1,268 @@
+#!/usr/bin/env node
+// Тесты приложения. Запуск:  node tests/run-tests.mjs
+// Каждый тест открывает app/index.html в headless Chrome и проверяет
+// поведение как пользователь: клики, ввод, отрисовка, сохранение.
+// Другой браузер:  CHROME=/путь/к/chrome node tests/run-tests.mjs
+
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const APP = path.join(here, '..', 'app', 'index.html');
+const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const BUDGET = 1500; // мс виртуального времени на шаг
+
+if (!existsSync(CHROME)) {
+  console.error('Chrome не найден: ' + CHROME);
+  console.error('Укажите путь: CHROME=/путь/к/chrome node tests/run-tests.mjs');
+  process.exit(2);
+}
+if (!existsSync(APP)) {
+  console.error('Не найден app/index.html: ' + APP);
+  process.exit(2);
+}
+
+// обёртка: helpers + тело теста; результат — в document.title (RESULT:<urlencoded json>)
+function wrap(body) {
+  return `<script>
+window.addEventListener('load', function(){
+  setTimeout(function(){
+    try{
+      var finish = function(info){ document.title = 'RESULT:' + encodeURIComponent(JSON.stringify({pass:true, info:String(info||'')})); };
+      var assert = function(c,msg){ if(!c) throw new Error(msg||'проверка не прошла'); };
+      var eq = function(a,b,msg){ if(a!==b) throw new Error((msg||'eq')+': '+JSON.stringify(a)+' != '+JSON.stringify(b)); };
+      var q = function(s){ return document.querySelector(s); };
+      var qa = function(s){ return Array.from(document.querySelectorAll(s)); };
+      var isoOf = function(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+      var rowByTitle = function(t){ return qa('#dayList .task').find(function(r){ return r.querySelector('.title').textContent === t; }); };
+      ${body}
+    }catch(e){
+      document.title = 'RESULT:' + encodeURIComponent(JSON.stringify({pass:false, info:String(e && e.message || e)}));
+    }
+  }, 400);
+});
+</script>
+</body>`;
+}
+
+const seed = `q('#menuBtn').click(); q('#seedDemo').click();`;
+const tomorrow = `isoOf(new Date(Date.now()+86400000))`;
+
+const tests = [
+  {
+    name: 'экран дня рендерится',
+    js: `
+      eq(qa('#dayStrip .d').length, 7, 'в ленте 7 дней');
+      eq(qa('#dayList .group-head .name').map(function(n){return n.textContent;}).join(','), 'Работа,Быт,Здоровье,Просрочено', 'группы');
+      eq(q('#title').textContent, 'Сегодня', 'заголовок');
+      finish('7 дней, 3 группы + просрочено');`
+  },
+  {
+    name: 'демо-данные загружаются',
+    js: `
+      ${seed}
+      eq(qa('#dayList .group').map(function(g){return g.querySelectorAll('.task').length;}).join(','), '4,3,2', 'задачи по трекам');
+      eq(qa('#dayList .overdue .task').length, 3, 'просрочено');
+      eq(qa('#dayList .task.done').length, 3, 'выполнено');
+      finish('4/3/2 + 3 просроченных + 3 выполненных');`
+  },
+  {
+    name: 'добавление задачи через +',
+    js: `
+      qa('#dayList .group')[0].querySelector('.plus').click();
+      assert(!q('#taskSheet').hidden, 'шторка открылась');
+      q('#fTitle').value = 'Новая задача';
+      q('#saveTask').click();
+      var t = qa('#dayList .group')[0].querySelectorAll('.title');
+      eq(t.length, 1, 'одна задача в Работе');
+      eq(t[0].textContent, 'Новая задача', 'название совпадает');
+      finish('задача добавлена в Работу');`
+  },
+  {
+    name: 'отмена новой задачи не создаёт её',
+    js: `
+      qa('#dayList .group')[1].querySelector('.plus').click();
+      q('#fTitle').value = 'Не должна сохраниться';
+      q('#cancelTask').click();
+      eq(qa('#dayList .group')[1].querySelectorAll('.task').length, 0, 'задача не создана');
+      finish('отмена не создаёт пустую задачу');`
+  },
+  {
+    name: 'переключение «выполнено»',
+    js: `
+      ${seed}
+      var first = qa('#dayList .group')[0].querySelector('.task');
+      var id = first.dataset.id;
+      first.querySelector('[data-act="toggle"]').click();
+      var row = q('#dayList .task[data-id="'+id+'"]');
+      assert(row.classList.contains('done'), 'задача стала выполненной');
+      row.querySelector('[data-act="toggle"]').click();
+      row = q('#dayList .task[data-id="'+id+'"]');
+      assert(!row.classList.contains('done'), 'задача снова активна');
+      finish('чекбокс работает в обе стороны');`
+  },
+  {
+    name: 'просрочено: перенос кнопкой →',
+    js: `
+      ${seed}
+      eq(qa('#dayList .overdue .task').length, 3, 'три просроченных');
+      var firstOverdue = q('#dayList .overdue .task');
+      var title = firstOverdue.querySelector('.title').textContent;
+      firstOverdue.querySelector('[data-jump]').click();
+      eq(qa('#dayList .overdue .task').length, 2, 'осталось два');
+      var titles = qa('#dayList .group .task .title').map(function(t){return t.textContent;});
+      assert(titles.indexOf(title) >= 0, 'задача перенесена на сегодня');
+      finish('перенос из просрочки работает');`
+  },
+  {
+    name: 'переход на завтра показывает задачи завтра',
+    js: `
+      ${seed}
+      var tm = ${tomorrow};
+      var cell = q('#dayStrip .d[data-day="'+tm+'"]');
+      if(!cell){ q('#nextWeek').click(); cell = q('#dayStrip .d[data-day="'+tm+'"]'); }
+      assert(cell, 'ячейка завтра найдена');
+      cell.click();
+      var titles = qa('#dayList .group .task .title').map(function(t){return t.textContent;});
+      assert(titles.indexOf('Подготовить план на декабрь') >= 0, 'задача на завтра видна');
+      assert(titles.indexOf('Сходить в спортзал') >= 0, 'спортзал виден');
+      finish('переход на завтра работает');`
+  },
+  {
+    name: 'повтор: выполнено хранится по датам',
+    js: `
+      ${seed}
+      var r = rowByTitle('Принять витамины');
+      assert(r, 'витамины видны сегодня');
+      assert(!r.classList.contains('done'), 'сегодня не выполнено');
+      r.querySelector('[data-act="toggle"]').click();
+      var tm = ${tomorrow};
+      var cell = q('#dayStrip .d[data-day="'+tm+'"]');
+      if(!cell){ q('#nextWeek').click(); cell = q('#dayStrip .d[data-day="'+tm+'"]'); }
+      cell.click();
+      var r2 = rowByTitle('Принять витамины');
+      assert(r2, 'витамины видны завтра');
+      assert(!r2.classList.contains('done'), 'завтра снова не выполнено');
+      finish('повтор: выполнено отдельно по датам');`
+  },
+  {
+    name: 'карточка: смена трека и важности',
+    js: `
+      ${seed}
+      var r = rowByTitle('Проверить пул задач');
+      r.querySelector('.t').click();
+      assert(!q('#taskSheet').hidden, 'карточка открылась');
+      qa('#fTrack button[data-t="health"]')[0].click();
+      qa('#fImportance button[data-i="urgent"]')[0].click();
+      q('#saveTask').click();
+      var r2 = rowByTitle('Проверить пул задач');
+      assert(r2, 'задача на месте');
+      assert(r2.classList.contains('p-urgent'), 'важность = срочно');
+      assert(qa('#dayList .group')[2].querySelector('.task[data-id="'+r2.dataset.id+'"]'), 'в группе Здоровье');
+      finish('смена трека и важности работает');`
+  },
+  {
+    name: 'отмена откатывает изменения карточки',
+    js: `
+      ${seed}
+      var r = rowByTitle('Купить продукты');
+      r.querySelector('.t').click();
+      qa('#fTrack button[data-t="work"]')[0].click();
+      q('#cancelTask').click();
+      var r2 = rowByTitle('Купить продукты');
+      assert(r2, 'задача на месте');
+      assert(qa('#dayList .group')[1].querySelector('.task[data-id="'+r2.dataset.id+'"]'), 'осталась в Быт');
+      finish('отмена откатывает изменения');`
+  },
+  {
+    name: 'пустое название не удаляет задачу',
+    js: `
+      ${seed}
+      var r = rowByTitle('Созвон с подрядчиком');
+      r.querySelector('.t').click();
+      q('#fTitle').value = '';
+      q('#saveTask').click();
+      assert(rowByTitle('Созвон с подрядчиком'), 'задача не удалена');
+      finish('пустое название не удаляет задачу');`
+  },
+  {
+    name: 'XSS: html в названии выводится как текст',
+    js: `
+      ${seed}
+      var payload = '<img src=x onerror="window.__xss=1">';
+      qa('#dayList .group')[0].querySelector('.plus').click();
+      q('#fTitle').value = payload;
+      q('#saveTask').click();
+      assert(!window.__xss, 'скрипт не выполнился');
+      assert(rowByTitle(payload), 'заголовок отобразился текстом');
+      finish('XSS-защита работает');`
+  },
+  {
+    name: 'повтор без дня получает сегодняшний якорь',
+    js: `
+      ${seed}
+      qa('#dayList .group')[0].querySelector('.plus').click();
+      q('#fTitle').value = 'Ежедневная привычка';
+      qa('#fRepeat button[data-r="day"]')[0].click();
+      q('#fDay').value = '';
+      q('#saveTask').click();
+      assert(rowByTitle('Ежедневная привычка'), 'повторяющаяся задача видна сегодня');
+      finish('повтор без дня получил сегодняшний якорь');`
+  },
+  {
+    name: 'данные переживают перезагрузку',
+    steps: [
+      `
+      qa('#dayList .group')[0].querySelector('.plus').click();
+      q('#fTitle').value = 'Переживёт перезагрузку';
+      q('#saveTask').click();
+      finish('добавлено');`,
+      `
+      assert(rowByTitle('Переживёт перезагрузку'), 'задача осталась после перезагрузки');
+      finish('данные сохраняются между загрузками');`
+    ]
+  }
+];
+
+function runStep(dir, js) {
+  const html = readFileSync(APP, 'utf-8').replace('</body>', wrap(js));
+  writeFileSync(path.join(dir, 'index.html'), html);
+  const args = [
+    '--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage',
+    '--user-data-dir=' + path.join(dir, 'profile'),
+    '--virtual-time-budget=' + BUDGET,
+    '--dump-dom', 'file://' + path.join(dir, 'index.html')
+  ];
+  let out;
+  try {
+    out = execFileSync(CHROME, args, { encoding: 'utf-8', timeout: 30000, stdio: ['ignore', 'pipe', 'ignore'] });
+  } catch (e) {
+    return { pass: false, info: 'chrome не запустился: ' + (e.message || e) };
+  }
+  const m = out.match(/<title>RESULT:(.*?)<\/title>/);
+  if (!m) return { pass: false, info: 'страница не вернула результат' };
+  try {
+    return JSON.parse(decodeURIComponent(m[1]));
+  } catch (e) {
+    return { pass: false, info: 'не разобрать результат' };
+  }
+}
+
+let passCount = 0;
+for (const test of tests) {
+  const dir = mkdtempSync(path.join(tmpdir(), 'planer-t-'));
+  const steps = test.steps || [test.js];
+  let result = { pass: true, info: '' };
+  for (const js of steps) {
+    result = runStep(dir, js);
+    if (!result.pass) break;
+  }
+  rmSync(dir, { recursive: true, force: true });
+  if (result.pass) passCount++;
+  console.log((result.pass ? '✅' : '❌') + ' ' + test.name + (result.info ? ' — ' + result.info : ''));
+}
+console.log('\nИтог: ' + passCount + '/' + tests.length + ' прошло');
+process.exit(passCount === tests.length ? 0 : 1);

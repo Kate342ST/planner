@@ -182,6 +182,7 @@ textarea{
 .gdots i{width:4px; height:4px; border-radius:50%; display:block;}
 .gdots i.home{background:var(--home, #34c759);}
 .gdots i.work{background:var(--work, #0a84ff);}
+.gdots i.health{background:#30b0c7;}
 .cell.sel .gdots i{background:#fff;}
 .cell .cflag{position:absolute; top:2px; right:4px; width:12px; height:12px; color:var(--high);}
 .cell.sel .cflag{color:#fff;}
@@ -221,6 +222,7 @@ textarea{
 .tdots i{width:5.5px; height:5.5px; border-radius:50%; display:block;}
 .tdots i.work{background:#0a84ff;}
 .tdots i.home{background:#2fb457;}
+.tdots i.health{background:#30b0c7;}
 .tdots .cnt{font-size:8.5px; color:var(--muted);}
 .cev .t{font-size:10px; font-weight:700; opacity:.95; white-space:nowrap;}
 .cev .n{font-size:10px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
@@ -278,15 +280,18 @@ textarea{
 /* цвета событий (свой цвет у каждого) */
 .c-red{background:#ff3b30;} .c-orange{background:#ff9500;} .c-yellow{background:#ffcc00;}
 .c-green{background:#34c759;} .c-blue{background:#0a84ff;} .c-purple{background:#af52de;} .c-pink{background:#ff2d55;}
+.c-teal{background:#30b0c7;}
 
 /* плашки событий в календаре */
 .cev.c-red{background:#ff3b30;} .cev.c-orange{background:#ff9500;} .cev.c-yellow{background:#ffcc00; color:#3a3a3c;}
 .cev.c-green{background:#34c759;} .cev.c-blue{background:#0a84ff;} .cev.c-purple{background:#af52de;} .cev.c-pink{background:#ff2d55;}
+.cev.c-teal{background:#30b0c7;}
 
 /* события на экране дня из календаря — полоска по цвету */
 .ev.c-red::before{background:#ff3b30;} .ev.c-orange::before{background:#ff9500;}
 .ev.c-yellow::before{background:#ffcc00;} .ev.c-green::before{background:#34c759;}
 .ev.c-blue::before{background:#0a84ff;} .ev.c-purple::before{background:#af52de;} .ev.c-pink::before{background:#ff2d55;}
+.ev.c-teal::before{background:#30b0c7;}
 
 /* ═══════════ ДЕНЬ ИЗ КАЛЕНДАРЯ ═══════════ */
 .daydetail-screen .card-top{padding-bottom:4px;}
@@ -297,6 +302,20 @@ textarea{
 /* чтобы карточка скроллилась */
 .card-body{flex:1; min-height:0;}
 
+/* ═══════════ ПОКУПКИ ═══════════ */
+.shopping-screen .tabs{margin-top:auto;}
+.shop-head{padding:22px 16px 10px;}
+.shop-head .m{font-size:20px; font-weight:700;}
+.shop-add{margin:0 16px 10px; display:flex; gap:8px; align-items:center;}
+.shop-add input{flex:1; min-width:0; border:0; background:var(--card); border-radius:10px; padding:11px 14px; font:inherit; font-size:15px; outline:none; color:var(--text);}
+.shop-add .round{width:36px; height:36px; border:0; border-radius:50%; background:var(--accent); color:#fff; font-size:20px; line-height:1; cursor:pointer; flex:none; display:grid; place-items:center; padding-bottom:1px;}
+.shop-scroll{flex:1; overflow-y:auto; padding:0 16px 12px;}
+.shop-item{display:flex; align-items:center; gap:10px; background:var(--card); border-radius:10px; padding:10px 14px; margin-bottom:4px;}
+.shop-item .n{flex:1; min-width:0; font-size:15px;}
+.shop-item.done .n{color:#a9a9b0; text-decoration:line-through;}
+.shop-clear{margin:12px 0 4px; text-align:center;}
+.shop-clear button{border:0; background:none; color:#ff3b30; font:inherit; font-size:14px; cursor:pointer;}
+
 /* переключение экранов */
 body.view-day .day-screen{display:flex;}
 body.view-general .general-screen{display:flex;}
@@ -306,6 +325,7 @@ body.view-notes .notes-screen{display:flex;}
 body.view-note .note-screen{display:flex;}
 body.view-event .event-screen{display:flex;}
 body.view-daydetail .daydetail-screen{display:flex;}
+body.view-shopping .shopping-screen{display:flex;}
 </style>
 </head>
 <body class="view-day">
@@ -364,6 +384,17 @@ body.view-daydetail .daydetail-screen{display:flex;}
         <span class="tm"></span><span class="grip">≡</span></div>
     </section>
 
+    <section class="group">
+      <div class="group-head"><span class="name">Здоровье</span><span class="count">2</span>
+        <button class="plus">+</button></div>
+      <div class="task p-mid"><button class="cb"></button>
+        <div class="t"><div class="title">Принять витамины</div></div>
+        <span class="tm">09:00</span><span class="grip">≡</span></div>
+      <div class="task done"><button class="cb on"></button>
+        <div class="t"><div class="title">Сделать зарядку</div></div>
+        <span class="tm"></span><span class="grip">≡</span></div>
+    </section>
+
     <section class="overdue">
       <div class="group-head"><span class="name">Просрочено</span><span class="count">2</span></div>
       <div class="task p-high"><button class="cb"></button>
@@ -380,6 +411,7 @@ body.view-daydetail .daydetail-screen{display:flex;}
     <button class="tab"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h8"/></svg>Общие</button>
     <button class="tab"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 9.5h17M8 3v3.5M16 3v3.5"/></svg>Календарь</button>
     <button class="tab"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Заметки</button>
+    <button class="tab"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.5 11h11l2-7H6"/><circle cx="9" cy="19" r="1.6"/><circle cx="16" cy="19" r="1.6"/></svg>Покупки</button>
   </nav>
 </div>
 
@@ -412,6 +444,17 @@ body.view-daydetail .daydetail-screen{display:flex;}
         <div class="t"><div class="title">Оплатить страховку</div></div>
         <button class="jump-w">→ сегодня</button></div>
     </section>
+
+    <section class="group">
+      <div class="group-head"><span class="name">Здоровье</span><span class="count">2</span>
+        <button class="plus">+</button></div>
+      <div class="task"><button class="cb"></button>
+        <div class="t"><div class="title">Записаться на флюорографию</div></div>
+        <button class="jump-w">→ сегодня</button></div>
+      <div class="task p-mid"><button class="cb"></button>
+        <div class="t"><div class="title">Купить витамин D</div></div>
+        <button class="jump-w">→ сегодня</button></div>
+    </section>
   </div>
 
   <nav class="tabs">
@@ -419,6 +462,7 @@ body.view-daydetail .daydetail-screen{display:flex;}
     <button class="tab on"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h8"/></svg>Общие</button>
     <button class="tab"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 9.5h17M8 3v3.5M16 3v3.5"/></svg>Календарь</button>
     <button class="tab"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Заметки</button>
+    <button class="tab"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.5 11h11l2-7H6"/><circle cx="9" cy="19" r="1.6"/><circle cx="16" cy="19" r="1.6"/></svg>Покупки</button>
   </nav>
 </div>
 
@@ -435,6 +479,7 @@ body.view-daydetail .daydetail-screen{display:flex;}
     <button class="chip on">Все</button>
     <button class="chip">Быт</button>
     <button class="chip">Работа</button>
+    <button class="chip">Здоровье</button>
   </div>
 
   <div class="wd"><span>пн</span><span>вт</span><span>ср</span><span>чт</span><span>пт</span><span>сб</span><span>вс</span></div>
@@ -445,6 +490,7 @@ body.view-daydetail .daydetail-screen{display:flex;}
     <button class="tab"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h8"/></svg>Общие</button>
     <button class="tab on"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 9.5h17M8 3v3.5M16 3v3.5"/></svg>Календарь</button>
     <button class="tab"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Заметки</button>
+    <button class="tab"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.5 11h11l2-7H6"/><circle cx="9" cy="19" r="1.6"/><circle cx="16" cy="19" r="1.6"/></svg>Покупки</button>
   </nav>
 </div>
 
@@ -539,6 +585,7 @@ body.view-daydetail .daydetail-screen{display:flex;}
     <button class="tab"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h8"/></svg>Общие</button>
     <button class="tab"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 9.5h17M8 3v3.5M16 3v3.5"/></svg>Календарь</button>
     <button class="tab on"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Заметки</button>
+    <button class="tab"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.5 11h11l2-7H6"/><circle cx="9" cy="19" r="1.6"/><circle cx="16" cy="19" r="1.6"/></svg>Покупки</button>
   </nav>
 </div>
 
@@ -595,6 +642,7 @@ body.view-daydetail .daydetail-screen{display:flex;}
       <button class="swatch c-blue"></button>
       <button class="swatch c-purple"></button>
       <button class="swatch c-pink"></button>
+      <button class="swatch c-teal"></button>
     </div>
 
     <div class="sec">Трек</div>
@@ -638,13 +686,41 @@ body.view-daydetail .daydetail-screen{display:flex;}
   </div>
 </div>
 
+<!-- ══════════ ПОКУПКИ ══════════ -->
+<div class="phone shopping-screen">
+  <div class="shop-head"><span class="m">Покупки</span></div>
+
+  <div class="shop-add">
+    <input placeholder="Что купить…">
+    <button class="round">+</button>
+  </div>
+
+  <div class="shop-scroll">
+    <div class="shop-item done"><button class="cb on"></button><span class="n">Молоко</span></div>
+    <div class="shop-item done"><button class="cb on"></button><span class="n">Хлеб</span></div>
+    <div class="shop-item"><button class="cb"></button><span class="n">Яйца</span></div>
+    <div class="shop-item"><button class="cb"></button><span class="n">Овощи</span></div>
+    <div class="shop-item"><button class="cb"></button><span class="n">Кофе</span></div>
+
+    <div class="shop-clear"><button data-clear-shop>Очистить купленное</button></div>
+  </div>
+
+  <nav class="tabs">
+    <button class="tab"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/><circle cx="19" cy="17" r="1.6"/></svg>Сегодня</button>
+    <button class="tab"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h8"/></svg>Общие</button>
+    <button class="tab"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 9.5h17M8 3v3.5M16 3v3.5"/></svg>Календарь</button>
+    <button class="tab"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Заметки</button>
+    <button class="tab on"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.5 11h11l2-7H6"/><circle cx="9" cy="19" r="1.6"/><circle cx="16" cy="19" r="1.6"/></svg>Покупки</button>
+  </nav>
+</div>
+
 <script>
 (function(){
   function show(v){ document.body.className = 'view-' + (v || 'day'); }
 
   // программная разметка навигации, чтобы не трогать каждый элемент вручную
   document.querySelectorAll('.tabs').forEach(function(tabs){
-    const order = ['day','general','calendar','notes'];
+    const order = ['day','general','calendar','notes','shopping'];
     tabs.querySelectorAll('.tab').forEach(function(t, i){ t.setAttribute('data-nav', order[i]); });
   });
   document.querySelectorAll('.task .t').forEach(function(t){ t.setAttribute('data-nav','card'); });
@@ -667,7 +743,7 @@ body.view-daydetail .daydetail-screen{display:flex;}
 
   document.addEventListener('click', function(e){
     let el = e.target.closest('.cb');
-    if(el){ el.classList.toggle('on'); var t = el.closest('.task'); if(t) t.classList.toggle('done'); return; }
+    if(el){ el.classList.toggle('on'); var t = el.closest('.task, .shop-item'); if(t) t.classList.toggle('done'); return; }
     el = e.target.closest('.sw');
     if(el){ el.classList.toggle('on'); return; }
     el = e.target.closest('.seg button');
@@ -682,6 +758,8 @@ body.view-daydetail .daydetail-screen{display:flex;}
     if(el){ el.classList.toggle('on'); return; }
     el = e.target.closest('.d');
     if(el){ var strip = el.closest('.strip'); if(strip){ strip.querySelectorAll('.d').forEach(function(x){ x.classList.remove('sel'); }); el.classList.add('sel'); } return; }
+    el = e.target.closest('[data-clear-shop]');
+    if(el){ var sc = el.closest('.shopping-screen'); if(sc) sc.querySelectorAll('.shop-item.done').forEach(function(x){ x.remove(); }); return; }
     el = e.target.closest('[data-nav]');
     if(el){ show(el.getAttribute('data-nav')); }
   });
@@ -695,15 +773,17 @@ body.view-daydetail .daydetail-screen{display:flex;}
     // [день, начало, конец(пусто=без конца), название, цвет]
     const events = [
       [3,'16:00','','Звонок','c-blue'],
+      [8,'12:30','13:30','Стоматолог','c-teal'],
       [14,'13:00','15:00','ДР Сергея','c-pink'],
+      [16,'09:00','','Критические дни','c-teal'],
       [21,'14:00','','Врач','c-purple'],
       [28,'11:00','12:30','Завтрак с Аней','c-green'],
       [28,'19:00','','Ужин с друзьями','c-purple']
     ];
     // задачи-точки: попадают только с флагом «показывать в календаре»
     const tasks = {
-      23:['work','home'], 24:['work'], 26:['work'],
-      27:['home'], 28:['work','work','work'], 30:['home']
+      23:['work','home'], 24:['work','health'], 26:['work'],
+      27:['home'], 28:['work','work','health'], 30:['home']
     };
     const deadlines = [28, 30];
     const FLAG = '<span class="cflag"><svg viewBox="0 0 24 24"><path class="pole" d="M7 3v18"/><path class="body" d="M7 4h10.5l-2.8 4.4 2.8 4.4H7z"/></svg></span>';
